@@ -121,8 +121,8 @@ def cover_title(
 ) -> float:
     """Set a bold title (one string per line) with an optional mono subtitle under it.
 
-    ``y`` is the vertical center of the title block. Returns the y of the subtitle baseline (or of
-    the last title line), so other elements can be placed under it.
+    ``y`` is the vertical center of the title block. Returns the vertical center of the subtitle (or
+    of the last title line), so other elements can be placed under it.
     """
     lines = [lines] if isinstance(lines, str) else list(lines)
     step = size * leading / 3.6  # points -> units (900 px tall, 200 dpi: 1 unit = 3.6 pt)
@@ -185,7 +185,9 @@ def save_cover(fig, path) -> str:
     """Write the cover as a 1600 x 900 PNG (never cropped) and return the path."""
     path = pathlib.Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=200, facecolor=fig.get_facecolor(), metadata={"Software": None})
+    # Fixed bbox and opaque background, whatever savefig.bbox / savefig.transparent say.
+    fig.savefig(path, dpi=200, facecolor=fig.get_facecolor(), bbox_inches=fig.bbox_inches,
+                transparent=False, metadata={"Software": None})  # fmt: skip
     return str(path)
 
 
@@ -196,10 +198,11 @@ def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True)
 
     imgs = [mpimg.imread(p) for p in paths]
     rows = math.ceil(len(imgs) / cols)
-    trows = math.ceil(len(imgs) / 4) if thumbs else 0
     cell_w, gap = 4.0, 0.12
-    width = cols * cell_w + (cols + 1) * gap
-    thumb_w = (width - 5 * gap) / 4
+    thumb_w = 1.95  # inches at 200 dpi: about 390 px, whatever ``cols`` is
+    width = max(cols * cell_w + (cols + 1) * gap, 2 * thumb_w + 3 * gap)
+    tcols = max(1, int((width - gap) // (thumb_w + gap)))
+    trows = math.ceil(len(imgs) / tcols) if thumbs else 0
     height = rows * (cell_w * 9 / 16 + gap) + gap + trows * (thumb_w * 9 / 16 + gap)
     fig = new_figure((width, height))
     fig.patch.set_facecolor("#808080")
@@ -212,7 +215,7 @@ def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True)
         a.axis("off")
     base = height - rows * (cell_w * 9 / 16 + gap) - gap
     for i, im in enumerate(imgs if thumbs else []):
-        r, c = divmod(i, 4)
+        r, c = divmod(i, tcols)
         x = gap + c * (thumb_w + gap)
         y = base - (r + 1) * (thumb_w * 9 / 16 + gap) + gap
         a = fig.add_axes((x / width, y / height, thumb_w / width, thumb_w * 9 / 16 / height))

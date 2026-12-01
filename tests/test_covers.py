@@ -42,3 +42,28 @@ def test_contact_sheet(tmp_path):
     paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.COVERS[:3]]
     out = pk.contact_sheet(paths, tmp_path / "sheet.png")
     assert Image.open(out).size[0] > 1600
+
+
+def test_save_cover_ignores_tight_bbox_rc(tmp_path):
+    import matplotlib
+
+    with matplotlib.rc_context({"savefig.bbox": "tight", "savefig.transparent": True}):
+        path = pk.save_cover(covers.type_only(), tmp_path / "c.png")  # its type bleeds off the frame
+    im = Image.open(path)
+    assert im.size == (1600, 900)
+    assert im.convert("RGBA").getpixel((800, 450))[3] == 255
+
+
+@pytest.mark.parametrize("cols", [1, 2, 3])
+def test_contact_sheet_thumbs_are_card_size(cols, tmp_path, monkeypatch):
+    paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.COVERS[:2]]
+    widths = []
+    real = __import__("matplotlib.figure", fromlist=["Figure"]).Figure.add_axes
+
+    def spy(self, rect, *a, **k):
+        widths.append(rect[2] * self.get_figwidth() * 200)
+        return real(self, rect, *a, **k)
+
+    monkeypatch.setattr("matplotlib.figure.Figure.add_axes", spy)
+    pk.contact_sheet(paths, tmp_path / "sheet.png", cols=cols)
+    assert widths[-1] == pytest.approx(390)

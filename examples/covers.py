@@ -28,13 +28,13 @@ def panel():
     rng = np.random.default_rng(3)
     for k, (cx, cy) in enumerate([(92, 49), (124, 49), (92, 23), (124, 23)]):
         ax.add_patch(FancyBboxPatch((cx, cy), 29, 22, boxstyle="round,pad=0,rounding_size=2",
-                                    facecolor="#161a26", edgecolor=s.line, lw=1, zorder=2))
+                                    facecolor=pk.shade(s.bg, 0.05), edgecolor=s.line, lw=1, zorder=2))
         lit = set(rng.choice(32, 4, replace=False))
         for i in range(32):
             r, c = divmod(i, 8)
-            col = (s.accent if i % 2 else s.accent2) if i in lit else "#2a2f40"
+            col = (s.accent if i % 2 else s.accent2) if i in lit else s.line
             ax.add_patch(Circle((cx + 3.2 + c * 3.2, cy + 17 - r * 3.6), 0.95, color=col, zorder=3))
-        pk.cover_label(ax, s, cx + 2, cy + 2.8, f"chip {k}", size=7)
+        pk.cover_label(ax, s, cx + 2, cy + 2.8, f"chip {k}", size=8)
     return fig
 
 
@@ -70,7 +70,7 @@ def split():
             ha="center", va="center")  # fmt: skip
     pk.cover_label(ax, left, 40, 14, "1 program", ha="center", size=10)
     pk.cover_label(ax, s, 120, 14, "many programs", ha="center", size=10)
-    pk.cover_label(ax, s, 152, 4, "Example   |   split", ha="right", size=7)
+    pk.cover_label(ax, s, 152, 9, "Example   |   split", ha="right", size=8)
     return fig
 
 
@@ -124,7 +124,7 @@ def isometric():
     """Objects in isometric view. For layers, memory hierarchies, stacks of chips: things with a
     physical arrangement."""
     fig, ax, s = pk.cover_canvas("mint")
-    layers = [("HBM", 26, 8, s.accent2), ("VMEM", 16, 6, s.accent), ("vregs", 8, 4, "#e8731c")]
+    layers = [("HBM", 26, 8, s.accent2), ("VMEM", 16, 6, s.accent), ("vregs", 8, 4, pk.shade(s.accent, -0.35))]
     y, cx = 10, 122
     for k, (name, w, h, col) in enumerate(layers):
         pk.iso_box(ax, cx, y, w, w, h, top=pk.shade(col, 0.35), left=pk.shade(col, -0.1),
