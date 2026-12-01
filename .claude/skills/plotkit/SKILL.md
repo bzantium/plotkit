@@ -1,6 +1,6 @@
 ---
 name: plotkit
-description: Make charts and diagrams for bzantium.github.io posts and their companion repos with plotkit (github.com/bzantium/plotkit), so every figure has the same look in light and dark mode. Use whenever a chart, graph, plot, timeline, heatmap or box diagram is needed for a blog post, a repo README or docs/figures, or when an existing figure needs to match the blog's style. Covers which template fits which data, how render_both writes name.png and name-dark.png, and the dataviz rules every figure follows.
+description: Make charts and diagrams for bzantium.github.io posts and their companion repos with plotkit (github.com/bzantium/plotkit), so every figure has the same look in light and dark mode. Use whenever a chart, graph, plot, timeline, heatmap, box diagram or post cover is needed for a blog post, a repo README or docs/figures, or when an existing figure needs to match the blog's style. Covers which template fits which data, which cover layout and surface fits a post's idea, how render_both writes name.png and name-dark.png, and the dataviz rules every figure follows.
 ---
 
 # Figures with plotkit
@@ -12,10 +12,10 @@ https://github.com/bzantium/plotkit. The gallery in its README shows every templ
 ## Setup in a project
 
 ```bash
-uv add "plotkit @ git+https://github.com/bzantium/plotkit@v0.2.0"   # pin a tag
-# or, without a pyproject: pip install "git+https://github.com/bzantium/plotkit@v0.2.0"
-# alt=, sizes, context, svg, callouts and custom themes need v0.2.0 or later (on v0.1.0,
-# render_both(..., alt=...) fails). See the README's "Migrating from 0.1.0".
+uv add "plotkit @ git+https://github.com/bzantium/plotkit@v0.3.0"   # pin a tag
+# or, without a pyproject: pip install "git+https://github.com/bzantium/plotkit@v0.3.0"
+# covers need v0.3.0 or later. alt=, sizes, context, svg, callouts and custom themes need
+# v0.2.0 or later (on v0.1.0, render_both(..., alt=...) fails). See the README's "Migrating from 0.1.0".
 ```
 
 Keep figure code in the project (`analysis/plots.py` or similar) reading the project's own results
@@ -92,6 +92,53 @@ Start from the closest script in `examples/` and change data and labels.
 | A mechanism (tiles, blocks, memory layout) | box / tile diagram on `pk.canvas` | `examples/tiles.py` |
 
 One headline number with no comparison is not a chart: put it in the text or a table.
+
+## Covers
+
+A post cover is one 1600 x 900 PNG (no dark pair): the post header, the home-page card and the link
+preview. Draw it with `pk.cover_canvas` in the post's `cover.py`, starting from the closest layout
+in `examples/covers.py` (`gallery/covers/sheet.png` shows all of them).
+
+```python
+fig, ax, s = pk.cover_canvas("paper", glow=None)      # s: the surface's colors
+pk.cover_title(ax, s, ["Same Math,", "Different Programs"], sub="JAX and TorchTPU")
+...                                                    # the drawing, in s.ink / s.accent / s.accent2 / s.line
+pk.save_cover(fig, "img/posts/20261201/cover.png")
+pk.contact_sheet(paths, "scratch/covers.png")          # candidates side by side, plus card-size thumbnails
+```
+
+The area is 160 x 90 units (1 unit = 10 px); keep text 8 units from the edges.
+
+**Pick the layout from the post's one idea**, not from the last post:
+
+| The idea is | Layout | Function |
+|---|---|---|
+| One mechanism that fits in a few cards | title left, mechanism right | `panel` |
+| One number the reader will repeat (a ratio, a count) | the number fills the cover | `hero_number` |
+| Two ways of doing the same thing | two halves on two surfaces | `split` |
+| A change in behavior across a whole system | full-bleed pattern, one region different | `field` |
+| Taking one part (hardware, data structure) apart | technical drawing with dimensions | `blueprint` |
+| Things with a physical arrangement (layers, memory, chips) | isometric objects | `isometric` |
+| One measurement that should feel big | one element huge, cropped by the frame | `macro` |
+| A failure, an error, one word | oversized type bleeding off the frame | `type_only` |
+
+**Surfaces** (`pk.SURFACES`, each tested for text contrast): `night` (dark indigo with a glow),
+`ink` (near black), `paper` (warm off-white), `mint` (pale teal), `blueprint` (engineering blue
+with a grid), `indigo` (saturated brand indigo), `signal` (saturated orange). Any layout works on
+any surface. Use the surface's own colors (`s.ink`, `s.ink2`, `s.line`, `s.accent`, `s.accent2`);
+`pk.shade(color, amount)` gives lighter or darker faces for 3D shapes.
+
+Rules for covers:
+
+- **One idea, drawn.** The cover shows the post's one idea as a picture, not a chart screenshot,
+  not a logo, not the title alone (unless the layout is `type_only` or `hero_number`).
+- **Vary it.** Don't reuse the previous post's layout and surface; look at the blog's latest covers
+  first.
+- **Show two or three candidates that differ in layout and surface**, not three versions of one
+  layout, on one `contact_sheet`.
+- **Check the thumbnail row** of the sheet: the title and the shape must still read at card size.
+  Labels smaller than about 8 pt disappear there; don't put information in them.
+- **Placeholder text says so.** A drawn number that isn't a result is labeled "Example".
 
 ## Rules (from the dataviz guidance; plotkit's marks already follow them)
 
