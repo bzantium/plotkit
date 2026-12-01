@@ -29,6 +29,6 @@ import plotkit as pk  # noqa: E402
 def test_image(name, theme_name):
     mod = importlib.import_module(name)
     with pk.theme(theme_name):
-        fig = mod.make()
+        fig = pk.finalize(mod.make())
         fig.canvas.draw()  # tick labels are created at draw time: draw while the theme is active
     return fig

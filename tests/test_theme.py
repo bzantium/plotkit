@@ -99,3 +99,23 @@ def test_snippets():
         '![Bars "A" & \\[B\\]](fig-dark.png#gh-dark-mode-only)'
     )
     assert list(r) == ["fig.png", "fig-dark.png"]
+
+
+def test_end_labels_spread_apart_and_stay_ink(tmp_path):
+    with pk.theme("light") as t:
+        fig, ax = pk.figure((6, 4), title="t")
+        ax.set_xlim(0, 2)
+        ax.set_ylim(0, 100)
+        for y, c in ((50, t.blue), (50.5, t.orange), (51, t.aqua), (10, t.gray)):
+            pk.line(ax, [0, 1], [0, y], c, end_label=f"{y}")
+        pk.spread_labels(fig)
+        anns = [a for a in ax.texts if hasattr(a, "_plotkit_end")]
+        fig.canvas.draw()
+        from matplotlib.text import Text
+
+        boxes = sorted((Text.get_window_extent(a) for a in anns[:3]), key=lambda b: b.y0)
+        for lo, hi in zip(boxes, boxes[1:]):
+            assert hi.y0 >= lo.y1 - 1  # no overlap (1px antialias slack)
+        assert all(a.get_color() == t.ink for a in anns)
+        assert anns[3].xyann[1] == 0 and not anns[3].arrow_patch.get_visible()
+        assert any(a.arrow_patch.get_visible() for a in anns[:3])

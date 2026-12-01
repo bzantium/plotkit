@@ -82,6 +82,7 @@ header/footer layout and the `<picture>` output. Sequential colormaps are regist
 | `bar(..., horizontal=)`, `bar_width(ax, px)` | Bar with a 4px rounded data end and square baseline; px to data units |
 | `stacked_bar` | Stacked segments with 2px surface gaps, only the last end rounded |
 | `line`, `dot`, `band` | 2px line with 8pt ringed markers and end label; one ringed dot; min-max wash |
+| `end_label_at`, `spread_labels(fig)`, `finalize(fig)` | Line-end label in ink; nudge end labels apart (run by `save`); all layout passes |
 | `range_dot` | Median dot on a min-max track |
 | `span`, `boundaries` | Timeline rectangles (e.g. XLA programs); step-boundary hairlines |
 | `heatmap`, `colorbar` | Sequential single-hue cells with gaps and in-cell values; thin colorbar |

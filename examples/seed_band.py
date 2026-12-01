@@ -42,8 +42,7 @@ def make():
         pk.band(ax, STEPS, lo, hi, c)
         pk.line(ax, STEPS, mean, c, lab, markers=False)
         pk.dot(ax, STEPS[-1], mean[-1], c)
-        pk.value_label(ax, f"{mean[-1]:.2f}", (STEPS[-1], mean[-1]), 10, 0, ha="left",
-                       va="center", size=9.5)  # fmt: skip
+        pk.end_label_at(ax, f"{mean[-1]:.2f}", (STEPS[-1], mean[-1]))
     pk.legend(ax, [(lab, c) for lab, c, _ in cfgs][::-1], kind="line", loc="upper right")
     return fig
 

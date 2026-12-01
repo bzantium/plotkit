@@ -20,6 +20,7 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import PathPatch, Rectangle
 from matplotlib.path import Path
+from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter
 
 from .theme import (
@@ -251,6 +252,7 @@ def save(fig, path, dpi: int = 200) -> str:
 
     path = pathlib.Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    finalize(fig)
     fig.savefig(path, dpi=dpi, facecolor=current().bg)
     if plt.fignum_exists(fig.number if hasattr(fig, "number") else -1):
         plt.close(fig)
@@ -431,8 +433,89 @@ def line(
         ax.scatter(px_, py_, s=64, color=color, edgecolor=t.bg, linewidth=2, zorder=z + 1,
                    clip_on=False)  # fmt: skip
     if end_label:
-        value_label(ax, end_label, (px_[-1], py_[-1]), end_dx, end_dy, ha="left", va="center",
-                    size=TEXT_SIZE)  # fmt: skip
+        end_label_at(ax, end_label, (px_[-1], py_[-1]), end_dx, end_dy)
+
+
+def end_label_at(ax, text: str, xy: tuple[float, float], dx: float = 10, dy: float = 0):
+    """A line-end label in ink. ``spread_labels`` (run by ``save``) keeps neighbors apart.
+
+    Each label gets a hairline leader that is shown only if the label had to move.
+    """
+    t = current()
+    ann = value_label(
+        ax, text, xy, dx, dy, ha="left", va="center", size=TEXT_SIZE,
+        arrowprops=dict(arrowstyle="-", color=t.axis, lw=0.75, shrinkA=1, shrinkB=6),
+    )  # fmt: skip
+    ann.arrow_patch.set_visible(False)
+    ann._plotkit_end = (dx, dy)
+    return ann
+
+
+def _isotonic(r: list[float]) -> list[float]:
+    """Pool-adjacent-violators: the nondecreasing sequence closest to ``r`` in least squares."""
+    blocks: list[list[float]] = []  # [mean, weight]
+    for v in r:
+        blocks.append([v, 1.0])
+        while len(blocks) > 1 and blocks[-2][0] > blocks[-1][0]:
+            (m1, w1), (m2, w2) = blocks[-2], blocks[-1]
+            blocks[-2:] = [[(m1 * w1 + m2 * w2) / (w1 + w2), w1 + w2]]
+    out: list[float] = []
+    for m, w in blocks:
+        out += [m] * int(w)
+    return out
+
+
+def spread_positions(targets: Sequence[float], gap: float) -> list[float]:
+    """Positions closest to ``targets`` (least squares) with neighbors at least ``gap`` apart.
+
+    Exact solution of the min-distance problem matplotx's ``line_labels`` solves: sort, subtract
+    ``i * gap``, take the isotonic regression, add ``i * gap`` back. Returned in input order.
+    """
+    order = sorted(range(len(targets)), key=lambda i: targets[i])
+    r = [targets[i] - k * gap for k, i in enumerate(order)]
+    q = _isotonic(r)
+    out = [0.0] * len(targets)
+    for k, i in enumerate(order):
+        out[i] = q[k] + k * gap
+    return out
+
+
+def spread_labels(fig, *, gap: float | None = None, leader_min: float = 2.0) -> None:
+    """Nudge line-end labels apart so neighbors are at least one text height apart.
+
+    Works per axes on labels made by ``line(..., end_label=)`` / ``end_label_at`` that share a
+    column. ``gap`` is in points (default: the tallest rendered label box). Labels that moved more than
+    ``leader_min`` points get their hairline leader. Idempotent; ``save`` calls it.
+    """
+    for ax in fig.axes:
+        anns = [a for a in ax.texts if hasattr(a, "_plotkit_end")]
+        if len(anns) < 2:
+            continue
+        to_pt = 72 / fig.dpi
+        cols: dict[int, list] = {}
+        for a in anns:
+            x_px, y_px = ax.transData.transform(a.xy)
+            cols.setdefault(round(x_px * to_pt / 24), []).append((a, y_px * to_pt))
+        for group in cols.values():
+            if len(group) < 2:
+                continue
+            if gap is None:
+                r = fig.canvas.get_renderer()
+                g = max(Text.get_window_extent(a, r).height for a, _ in group) * to_pt
+            else:
+                g = gap
+            targets = [y + a._plotkit_end[1] for a, y in group]
+            placed = spread_positions(targets, g)
+            for (a, y), p_ in zip(group, placed):
+                dx, dy0 = a._plotkit_end
+                a.xyann = (dx, p_ - y)
+                a.arrow_patch.set_visible(abs(p_ - y - dy0) > leader_min)
+
+
+def finalize(fig):
+    """Layout-dependent passes to run once a figure is complete (``save`` does this)."""
+    spread_labels(fig)
+    return fig
 
 
 def dot(ax, x: float, y: float, color: str, *, size: float = 64, z: float = 5):

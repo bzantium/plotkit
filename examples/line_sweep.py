@@ -9,7 +9,7 @@ ALT = "Lines over matrix size: all three systems approach the 918 TFLOP/s peak a
 SIZES = [512, 1024, 2048, 4096, 8192]
 SERIES = [  # (label, theme slot, TFLOP/s per size)
     ("jax.jit", "blue", [41, 214, 618, 796, 842]),
-    ("torch_tpu compiled", "orange", [33, 176, 540, 702, 760]),
+    ("torch_tpu compiled", "orange", [33, 176, 540, 744, 829]),
     ("torch_tpu eager", "aqua", [9, 61, 236, 452, 610]),
 ]
 PEAK = 918
