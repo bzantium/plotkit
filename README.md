@@ -177,11 +177,23 @@ What the failures mean, and why they stay:
 ## Development
 
 ```bash
-uv venv -p 3.12 .venv && uv pip install -p .venv/bin/python -e . pytest
-.venv/bin/python -m pytest          # renders every example in both themes, checks theme scoping
-.venv/bin/python examples/render_all.py
-bash scripts/validate_palettes.sh
+uv sync --group dev                       # .venv with plotkit, pytest, pytest-mpl, pinned matplotlib
+uv run pytest                             # render tests, theme scoping, and image comparison
+uv run python examples/render_all.py --readme
+bash scripts/validate_palettes.sh         # needs Node 18+
 ```
+
+Every example is compared pixel by pixel, in both themes, against `tests/baseline/` with
+[pytest-mpl](https://pytest-mpl.readthedocs.io) (RMS tolerance 1, matplotlib's `default` style,
+100 dpi). After a deliberate visual change, regenerate and commit the baselines with the PNGs:
+
+```bash
+uv run pytest tests/test_images.py --mpl-generate-path=tests/baseline
+```
+
+CI (`.github/workflows/tests.yml`, Ubuntu, Python 3.12, uv) runs the same tests and uploads the
+pytest-mpl HTML summary as the `mpl-results` artifact when a comparison fails. matplotlib is pinned
+in the `dev` group because text rasterization can shift between releases.
 
 ## License
 

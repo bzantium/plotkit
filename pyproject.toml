@@ -17,7 +17,9 @@ dependencies = ["matplotlib>=3.8", "numpy"]
 Homepage = "https://github.com/bzantium/plotkit"
 
 [dependency-groups]
-dev = ["pytest"]
+# matplotlib is pinned for the image baselines in tests/baseline/: a different release can
+# rasterize text a pixel differently. Bump it and regenerate the baselines together.
+dev = ["pytest>=8", "pytest-mpl>=0.17", "matplotlib==3.11.2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -27,6 +29,7 @@ plotkit = ["fonts/*.ttf", "fonts/OFL.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--mpl"
 
 [tool.ruff]
 line-length = 100
