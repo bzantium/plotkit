@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plotkit"
+version = "0.1.0"
+description = "Matplotlib figure templates for bzantium's technical blog: one look, light and dark"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "src/plotkit/fonts/OFL.txt"]
+authors = [{ name = "bzantium" }]
+dependencies = ["matplotlib>=3.8", "numpy"]
+
+[project.urls]
+Homepage = "https://github.com/bzantium/plotkit"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+plotkit = ["fonts/*.ttf", "fonts/OFL.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
