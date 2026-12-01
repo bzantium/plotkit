@@ -115,6 +115,7 @@ SIZES: dict[str, tuple[float, float]] = {
     "blog": (8.0, 4.6),  # 1600 x 920 px: the default content-width chart
     "wide": (9.0, 4.6),  # 1800 x 920 px: timelines, diagrams, many categories
     "banner": (9.0, 2.6),  # 1800 x 520 px: README banners, one-row small multiples
+    "diagram": (9.0, 3.4),  # 1800 x 680 px: box / tile diagrams on pk.canvas (its default)
     "narrow": (6.4, 4.8),  # 1280 x 960 px: slope charts, two-column layouts
     "square": (6.4, 6.4),  # 1280 x 1280 px: social cards, matrices
     "slide": (12.0, 6.75),  # 2400 x 1350 px, 16:9: use with context="talk" (1.5x the blog)
@@ -186,12 +187,13 @@ def figure(
 
 
 def canvas(
-    size: str | tuple[float, float] = "wide", *, height: float | None = 3.4, title: str,
+    size: str | tuple[float, float] = "diagram", *, height: float | None = None, title: str,
     subtitle: str | None = None, bottom: float = 0.2,
 ):  # fmt: skip
     """An axis-free 100 x 10 drawing area under a header, for box / tile diagrams.
 
-    Defaults to the "wide" width at 3.4in tall; pass ``height=None`` for the preset's height.
+    ``size`` is a preset (default "diagram", 9 x 3.4in) or a tuple; ``height`` overrides only
+    the height, as in ``figure``.
     """
     w, h = figsize = resolve_size(size, height)
     fig = new_figure(figsize)

@@ -61,6 +61,7 @@ Figures from different posts line up because they share a width. `pk.figure(size
 | `blog` (default) | 8.0 x 4.6 | 1600 x 920 | a chart in the post's content column |
 | `wide` | 9.0 x 4.6 | 1800 x 920 | timelines, diagrams, many categories |
 | `banner` | 9.0 x 2.6 | 1800 x 520 | README banners, one-row small multiples |
+| `diagram` | 9.0 x 3.4 | 1800 x 680 | box / tile diagrams (`pk.canvas` default) |
 | `narrow` | 6.4 x 4.8 | 1280 x 960 | slope charts, side-by-side layouts |
 | `square` | 6.4 x 6.4 | 1280 x 1280 | social cards, matrices |
 | `slide` | 12.0 x 6.75 | 2400 x 1350 | 16:9 slides, with `context="talk"` |
@@ -122,7 +123,7 @@ header/footer layout and the `<picture>` output. Sequential colormaps are regist
 | `render_both(fn, name, outdir, alt=)`, `render(...)` | Call a figure function per theme, write `name.png` and `name-dark.png`; returns `Rendered` with `.picture()` / `.markdown()` snippets |
 | `figure(size, height=, title=, subtitle=, note=, ...)` | Figure + axes at a size preset, with header, footer and margins in inches |
 | `SIZES`, `resolve_size`, `size_px` | The presets; inches and saved pixels for a preset |
-| `canvas(size, title=, subtitle=)` | Axis-free 100 x 10 drawing area for box / tile diagrams |
+| `canvas(size, height=, title=, subtitle=)` | Axis-free 100 x 10 drawing area for box / tile diagrams (default preset `diagram`) |
 | `header`, `footer`, `panel_title` | Title + subtitle, bottom note, quiet small-multiple panel title |
 | `style_axes`, `category_axis`, `bare_axes` | Hairline grid, baseline only, mono ticks; even categories; no chrome |
 | `bar(..., horizontal=)`, `bar_width(ax, px)` | Bar with a 4px rounded data end and square baseline; px to data units |

@@ -250,3 +250,10 @@ def test_end_labels_close_in_x_share_a_column(x0):
         a, b = sorted((Text.get_window_extent(x) for x in ax.texts if hasattr(x, "_plotkit_end")),
                       key=lambda bb: bb.y0)  # fmt: skip
         assert b.y0 >= a.y1 - 0.5  # stacked, at most touching
+
+
+def test_canvas_honors_preset_height():
+    with pk.theme("light"):
+        assert tuple(pk.canvas(title="t")[0].get_size_inches()) == pk.SIZES["diagram"]
+        assert tuple(pk.canvas("square", title="t")[0].get_size_inches()) == pk.SIZES["square"]
+        assert tuple(pk.canvas("wide", height=3.9, title="t")[0].get_size_inches()) == (9.0, 3.9)
