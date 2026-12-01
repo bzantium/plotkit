@@ -220,7 +220,7 @@ and renders both themes; `python examples/render_all.py --readme` rebuilds every
 
 ### Heatmap ([heatmap.py](examples/heatmap.py))
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/heatmap-dark.png"><img alt="Heatmap of throughput by batch size and sequence length: throughput grows with batch up to about 32 and falls as sequences get longer." src="gallery/heatmap.png"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/heatmap-dark.png"><img alt="Heatmap of throughput by batch size and sequence length: throughput rises steeply up to batch 8 and slowly after; from batch 8 up, 8,192-token sequences get about half the throughput of 512-token ones." src="gallery/heatmap.png"></picture>
 
 ### Trace timeline ([timeline.py](examples/timeline.py))
 

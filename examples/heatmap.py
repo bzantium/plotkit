@@ -8,7 +8,9 @@ from _common import NOTE, main
 NAME = "heatmap"
 TITLE = "Heatmap"
 ALT = (
-    "Heatmap of throughput by batch size and sequence length: throughput grows with batch up to about 32 and falls as sequences get longer."
+    "Heatmap of throughput by batch size and sequence length: throughput rises steeply up to "
+    "batch 8 and slowly after; from batch 8 up, 8,192-token sequences get about half the "
+    "throughput of 512-token ones."
 )
 BATCH = [1, 8, 16, 32, 64, 128]
 SEQ = [512, 1024, 2048, 4096, 8192]
@@ -22,7 +24,7 @@ def data():
 
 def make():
     fig, ax = pk.figure(
-        "blog", height=4.4, title="Throughput saturates past batch 32",
+        "blog", height=4.4, title="Longer sequences cost throughput at every batch size",
         subtitle="Throughput (thousand items/s) by batch size and sequence length",
         note=NOTE, left=0.95, right=0.3,
     )  # fmt: skip

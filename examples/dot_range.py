@@ -32,7 +32,7 @@ def make():
     lo, _, hi = SYS_B[3]
     pk.value_label(ax, f"{lo:.2f}-{hi:.2f} ms", (hi, 3 + 0.16), 8, 0, ha="left", va="center",
                    color=t.ink2)  # fmt: skip
-    pk.legend(ax, [("System A", t.blue), ("System B", t.orange)], kind="dot", loc="lower right")
+    pk.legend(ax, [("System A", t.blue), ("System B", t.orange)], kind="dot", loc="upper left")
     return fig
 
 
