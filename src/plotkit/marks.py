@@ -159,9 +159,22 @@ def size_px(size: str | tuple[float, float] = "blog", height: float | None = Non
     return round(w * dpi), round(h * dpi)
 
 
+def _deprecated_figsize(size, figsize):
+    if figsize is None:
+        return size
+    warnings.warn(
+        "figsize= was renamed size= in plotkit 0.2 (it also takes a preset name such as "
+        "'blog'); figsize= will be removed in 0.3",
+        DeprecationWarning,
+        stacklevel=3,
+    )
+    return figsize
+
+
 def figure(
     size: str | tuple[float, float] = "blog",
     *,
+    figsize: tuple[float, float] | None = None,
     height: float | None = None,
     title: str,
     subtitle: str | None = None,
@@ -183,7 +196,7 @@ def figure(
     ``top`` defaults to the header height plus 0.35in (room for a panel title or legend).
     Returns ``(fig, ax)`` for one panel, ``(fig, axes)`` otherwise.
     """
-    w, h = figsize = resolve_size(size, height)
+    w, h = figsize = resolve_size(_deprecated_figsize(size, figsize), height)
     _check_context_width(w)
     fig = new_figure(figsize)
     axes = fig.subplots(nrows, ncols, squeeze=False, **subplot_kw)
@@ -206,13 +219,14 @@ def figure(
 def canvas(
     size: str | tuple[float, float] = "diagram", *, height: float | None = None, title: str,
     subtitle: str | None = None, bottom: float = 0.2,
+    figsize: tuple[float, float] | None = None,
 ):  # fmt: skip
     """An axis-free 100 x 10 drawing area under a header, for box / tile diagrams.
 
     ``size`` is a preset (default "diagram", 9 x 3.4in) or a tuple; ``height`` overrides only
     the height, as in ``figure``.
     """
-    w, h = figsize = resolve_size(size, height)
+    w, h = figsize = resolve_size(_deprecated_figsize(size, figsize), height)
     _check_context_width(w)
     fig = new_figure(figsize)
     top = header_height(subtitle) + 0.2 * S()
@@ -651,7 +665,19 @@ def finalize(fig):
 
 
 def dot(ax, x: float, y: float, color: str, *, size: float = 8, z: float = 5):
-    """A single ringed marker ``size`` points across (default 8)."""
+    """A single ringed marker ``size`` points across (default 8).
+
+    In 0.1, ``size`` was the scatter area (default 64); values above 24 are still read that way,
+    with a DeprecationWarning.
+    """
+    if size > 24:
+        warnings.warn(
+            "dot(size=) is now the marker diameter in points (default 8), not the scatter area; "
+            f"reading {size:g} as an area ({size ** 0.5:g}pt). This fallback goes away in 0.3",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        size = size**0.5
     ax.scatter([x], [y], s=fs(size) ** 2, color=color, edgecolor=current().bg, linewidth=fs(2),
                zorder=z, clip_on=False)  # fmt: skip
 

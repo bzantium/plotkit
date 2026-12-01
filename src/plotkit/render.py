@@ -101,7 +101,11 @@ def render(
     fn: Callable, name: str, outdir="figures", theme_name: str | Theme = "light", *,
     context: str | float = "paper", svg: bool = False, **kwargs,
 ) -> str:  # fmt: skip
-    """Call ``fn(**kwargs)`` under one theme and save ``outdir/name[-dark].png`` (+ ``.svg``)."""
+    """Call ``fn(**kwargs)`` under one theme and save ``outdir/name<suffix>.png`` (+ ``.svg``).
+
+    Reserved keywords (consumed here, never passed to ``fn``): ``theme_name``, ``context``, ``svg``;
+    every other keyword argument goes to ``fn``.
+    """
     t = get_theme(theme_name)
     with theme(t, context=context):
         fig = fn(**kwargs)
@@ -120,6 +124,10 @@ def render_both(
     **kwargs,
 ) -> Rendered:
     """Write ``name.png`` (light) and ``name-dark.png`` (dark). ``fn`` returns a Figure.
+
+    Reserved keywords (consumed here, never passed to ``fn``): ``alt``, ``themes``, ``context``,
+    ``svg``; every other keyword argument (e.g. ``size=``) goes to ``fn``. So a figure function
+    must not name its own parameters after those four.
 
     ``svg=True`` also writes deterministic ``name.svg`` / ``name-dark.svg`` (text as paths).
     ``context="talk"`` scales the figure for slides (pair it with ``size="slide"``).

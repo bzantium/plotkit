@@ -9,7 +9,7 @@ markers and bars with a rounded data end.
 ## Install
 
 ```bash
-pip install git+https://github.com/bzantium/plotkit
+pip install "git+https://github.com/bzantium/plotkit@v0.2.0"   # pin a tag
 ```
 
 Python 3.11+, matplotlib and numpy. The Geist fonts ship inside the package; nothing to install.
@@ -50,6 +50,11 @@ and whose `.markdown(prefix)` is the two-image variant with `#gh-light-mode-only
 needs and restores both on exit. Nothing reads environment variables at import time;
 `pk.theme()` / `pk.get_theme(None)` fall back to `$PLOTKIT_THEME` only when no name is given.
 Figures are pyplot-free (`matplotlib.figure.Figure` on an Agg canvas), so no GUI backend is needed.
+
+Keyword arguments of `render_both` go to the figure function, except four it reserves for itself:
+`alt`, `themes`, `context` and `svg` (`render` reserves `theme_name`, `context` and `svg`). Do not
+give a figure function parameters with those names. `themes=` takes names or `Theme` objects; a
+custom theme writes `name-<theme name>.png`.
 
 ### Output sizes
 
@@ -107,7 +112,10 @@ fig, ax = plt.subplots()
 ax.plot([8, 16, 32, 64], [890, 1720, 2960, 4120], marker="o", label="tuned")
 ```
 
-`pk.theme()` applies exactly these sheets. What a style sheet cannot express stays in the Python
+List `plotkit.base` first: the color sheets set only colors, so `plotkit.light` alone keeps
+matplotlib's default font and sizes. `pk.theme()` applies `plotkit.base` plus the same colors built
+from the `Theme` object (so a custom theme with other colors or another name needs no sheet; a
+test keeps the light/dark sheets identical to the built-in themes). What a style sheet cannot express stays in the Python
 API: Geist Mono tick labels and numbers, rounded bar ends, 2px surface gaps, end-label spacing, the
 header/footer layout and the `<picture>` output. Sequential colormaps are registered as
 `plotkit_seq_light` / `plotkit_seq_dark` (the sheets' `image.cmap`) and diverging ones as
@@ -119,8 +127,8 @@ header/footer layout and the `<picture>` output. Sequential colormaps are regist
 |---|---|
 | `theme(name, context=)`, `current()`, `get_theme(name)` | Scope a theme (applies `plotkit.base` + `plotkit.<name>`, scaled by `context`); read the active `Theme` (colors, ramps, colormaps, `scale`) |
 | `fs(points)` / `pt`, `CONTEXTS` | A paper-context size scaled for the active context; the context scales |
-| `style_names(theme)`, `register_colormaps()` | The dotted style names for a theme; register the plotkit colormaps |
-| `render_both(fn, name, outdir, alt=)`, `render(...)` | Call a figure function per theme, write `name.png` and `name-dark.png`; returns `Rendered` with `.picture()` / `.markdown()` snippets |
+| `style_names(theme)`, `color_rc(theme)`, `register_colormaps()` | Dotted sheet names for light/dark; the color rcParams of any `Theme`; register the plotkit colormaps |
+| `render_both(fn, name, outdir, alt=, themes=, context=, svg=)`, `render(...)` | Call a figure function per theme, write `name.png` and `name-dark.png`; returns `Rendered` (indexable paths plus `.picture()` / `.markdown()` snippets built from the written files) |
 | `figure(size, height=, title=, subtitle=, note=, ...)` | Figure + axes at a size preset, with header, footer and margins in inches |
 | `SIZES`, `resolve_size`, `size_px` | The presets; inches and saved pixels for a preset |
 | `canvas(size, height=, title=, subtitle=)` | Axis-free 100 x 10 drawing area for box / tile diagrams (default preset `diagram`) |
@@ -141,6 +149,29 @@ header/footer layout and the `<picture>` output. Sequential colormaps are regist
 | `px(ax, n)`, `new_figure`, `save(fig, path, svg=)`, `register_fonts` | Pixel lengths, bare figure, 2x PNG save (plus deterministic SVG), font registration |
 
 Pixel arguments are 1x pixels at the figure's 100 dpi; PNGs are written at 200 dpi.
+
+## Migrating from 0.1.0
+
+- **`render_both` needs `alt=`**, one sentence saying what the figure shows; without it the call
+  raises `TypeError`.
+- **`render_both` returns a `Rendered`**, not a list. It still iterates, indexes and has `len()`
+  over the written PNG paths, and adds `.picture()`, `.markdown()` and `.svg_paths`.
+- **`figsize=` is now `size=`** in `pk.figure` and `pk.canvas`, and also takes a preset name
+  (`"blog"`, `"wide"`, ...). A positional `(width, height)` tuple works as before; `figsize=` still
+  works with a `DeprecationWarning` until 0.3. `pk.canvas` defaults to the `"diagram"` preset
+  (9 x 3.4in, the old default).
+- **`pk.dot(size=)` is the diameter in points** (default 8); in 0.1 it was the scatter area
+  (default 64). Values above 24 are still read as an area, with a `DeprecationWarning`.
+- **`pk.theme()` now applies the `plotkit.base` style sheet**, so raw matplotlib calls inside it
+  change too: a hairline y-grid is on, the top/right/left spines and tick marks are off, Geist is
+  the font, lines are 2pt, the default figure size is 8 x 4.6in and `savefig.dpi` is 200. Call
+  `ax.grid(False)` or `pk.bare_axes(ax)` where you do not want that.
+- **Reserved keywords**: `render_both` consumes `alt`, `themes`, `context` and `svg`, and `render`
+  consumes `theme_name`, `context` and `svg`; figure functions cannot take parameters with those
+  names. Everything else is forwarded.
+- **Line-end labels move** when lines end close together (`spread_labels`, run by `save`); an
+  explicit `end_dy=` is the starting position, not a guarantee.
+- The gallery examples use neutral names (System A, Baseline / Tuned); file names are unchanged.
 
 ## Gallery
 

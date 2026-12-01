@@ -76,7 +76,7 @@ from .theme import (
 register_fonts()
 register_colormaps()
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "CONTEXTS", "DARK", "LIGHT", "SIZES", "MONO", "SANS", "THEMES", "Rendered", "Theme",

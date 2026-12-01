@@ -295,3 +295,21 @@ def test_talk_context_warns_on_narrow_figures():
         warnings.simplefilter("error")
         with pk.theme("light"):
             pk.figure("blog", title="t")
+
+
+def test_deprecated_figsize_and_dot_area():
+    with pk.theme("light"):
+        with pytest.warns(DeprecationWarning, match="size="):
+            fig, ax = pk.figure(figsize=(5, 3), title="t")
+        assert tuple(fig.get_size_inches()) == (5.0, 3.0)
+        with pytest.warns(DeprecationWarning):
+            assert tuple(pk.canvas(figsize=(6, 2), title="t")[0].get_size_inches()) == (6.0, 2.0)
+        with pytest.warns(DeprecationWarning, match="diameter"):
+            pk.dot(ax, 0, 0, "#000000", size=64)
+        assert ax.collections[-1].get_sizes()[0] == pytest.approx(64)
+
+
+def test_version():
+    import importlib.metadata
+
+    assert pk.__version__ == "0.2.0" == importlib.metadata.version("plotkit")
