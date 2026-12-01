@@ -42,5 +42,6 @@ def test_readme_shows_every_example_with_its_alt(name):
     """The README gallery uses the exact <picture> snippet render_both produces."""
     mod = importlib.import_module(name)
     readme = (EXAMPLES.parent / "README.md").read_text()
-    snippet = pk.Rendered(mod.NAME, " ".join(mod.ALT.split()), ()).picture("gallery/")
+    files = (f"{mod.NAME}.png", f"{mod.NAME}-dark.png")
+    snippet = pk.Rendered(mod.NAME, " ".join(mod.ALT.split()), files).picture("gallery/")
     assert snippet in readme

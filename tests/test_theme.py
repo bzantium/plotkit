@@ -257,3 +257,24 @@ def test_canvas_honors_preset_height():
         assert tuple(pk.canvas(title="t")[0].get_size_inches()) == pk.SIZES["diagram"]
         assert tuple(pk.canvas("square", title="t")[0].get_size_inches()) == pk.SIZES["square"]
         assert tuple(pk.canvas("wide", height=3.9, title="t")[0].get_size_inches()) == (9.0, 3.9)
+
+
+def test_rendered_snippets_follow_what_was_rendered(tmp_path):
+    def fig():
+        return pk.figure("blog", title="t")[0]
+
+    only_dark = pk.render_both(fig, "f", tmp_path, alt="A chart", themes=("dark",))
+    assert len(only_dark) == 1 and only_dark[0].endswith("f-dark.png")
+    assert only_dark.picture() == '<img alt="A chart" src="f-dark.png">'
+    assert only_dark.markdown() == "![A chart](f-dark.png)"
+    with pytest.raises(ValueError):
+        only_dark.picture(ext="svg")  # no SVG was rendered
+
+    both = pk.render_both(fig, "f", tmp_path, alt="A [chart]", svg=True)
+    assert both[0].endswith("f.png") and both[-1].endswith("f-dark.png") and len(both) == 2
+    assert both.markdown("my figs (1)/", ext="svg") == (
+        "![A \\[chart\\]](my%20figs%20%281%29/f.svg#gh-light-mode-only)\n"
+        "![A \\[chart\\]](my%20figs%20%281%29/f-dark.svg#gh-dark-mode-only)"
+    )
+    assert 'srcset="a%20b/f-dark.png"' in both.picture("a b/")
+    assert 'src="x%22%3E%3Cimg/f.png"' in both.picture('x"><img/')  # prefix stays inside src
