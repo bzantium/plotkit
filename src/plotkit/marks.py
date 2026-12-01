@@ -731,3 +731,34 @@ def colorbar(fig, mappable, ax, label: str | None = None, *, fmt: str = "{:,.0f}
     if label:
         cb.set_label(label, color=t.ink2, labelpad=fs(8))
     return cb
+
+
+def callouts(
+    ax, points: Sequence[tuple[float, float, str]], *, avoid=None, size: float = 8.5,
+    **adjust_kw,
+):  # fmt: skip
+    """Label scattered marks (scatter points, dot/range medians) without overlaps.
+
+    Places each ``(x, y, text)`` label in ink next to its point, then lets adjustText move the
+    labels off each other and off ``avoid`` (an ``(xs, ys)`` pair: the other marks), with thin
+    gray leaders where a label had to travel. Optional dependency:
+    ``pip install "plotkit[callouts]"``. For line ends use ``line(..., end_label=)`` instead
+    (deterministic, no extra dependency). Returns the text artists.
+    """
+    try:
+        from adjustText import adjust_text
+    except ImportError as e:  # pragma: no cover - exercised only without the extra
+        raise ImportError('pk.callouts needs adjustText: pip install "plotkit[callouts]"') from e
+    t = current()
+    texts = []
+    for x, y, s in points:
+        kw = {"fontfamily": MONO} if is_numeric(s) else {}
+        texts.append(ax.text(x, y, s, fontsize=fs(size), color=t.ink, zorder=10, ha="left",
+                             va="bottom", **kw))  # fmt: skip
+    tx, ty = [p[0] for p in points], [p[1] for p in points]
+    ox, oy = (list(avoid[0]), list(avoid[1])) if avoid is not None else ([], [])
+    adjust_kw.setdefault("arrowprops", dict(arrowstyle="-", color=t.gray, lw=fs(0.75)))
+    adjust_kw.setdefault("expand", (1.3, 1.6))
+    adjust_kw.setdefault("min_arrow_len", fs(8))
+    adjust_text(texts, ax=ax, target_x=tx, target_y=ty, x=tx + ox, y=ty + oy, **adjust_kw)
+    return texts

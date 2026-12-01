@@ -13,6 +13,8 @@ pip install git+https://github.com/bzantium/plotkit
 ```
 
 Python 3.11+, matplotlib and numpy. The Geist fonts ship inside the package; nothing to install.
+`pip install "plotkit[callouts] @ git+https://github.com/bzantium/plotkit"` adds adjustText for
+`pk.callouts`.
 
 ## Usage
 
@@ -132,6 +134,7 @@ header/footer layout and the `<picture>` output. Sequential colormaps are regist
 | `tile` | Square box for diagrams (solid, translucent or hatched) |
 | `legend(ax, [(label, color)], kind=)` | Square / line / dot swatches, text in ink |
 | `value_label`, `label_inside` | Direct label (numbers in Geist Mono); in-fill label drawn only if it fits |
+| `callouts(ax, [(x, y, text)], avoid=)` | Non-overlapping labels for scattered marks via [adjustText](https://github.com/Phlya/adjustText) (optional: `pip install "plotkit[callouts]"`) |
 | `text_on(fill)`, `contrast(a, b)` | White or near-black for text on a fill; WCAG contrast ratio |
 | `px(ax, n)`, `new_figure`, `save(fig, path, svg=)`, `register_fonts` | Pixel lengths, bare figure, 2x PNG save (plus deterministic SVG), font registration |
 

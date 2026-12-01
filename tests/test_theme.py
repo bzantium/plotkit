@@ -193,3 +193,23 @@ def test_svg_export_is_deterministic(tmp_path):
         assert b"<dc:date>" not in da
         assert b"<text" not in da and b"font-family" not in da  # glyphs are paths
     assert 'srcset="t-dark.svg"' in a.picture(ext="svg")
+
+
+def test_callouts_do_not_overlap():
+    pytest.importorskip("adjustText")
+    from matplotlib.text import Text
+
+    with pk.theme("light") as t:
+        fig, ax = pk.figure("blog", title="t")
+        ax.set_xlim(0, 10)
+        ax.set_ylim(0, 10)
+        pts = [(5, 5, "alpha 1.2"), (5.1, 5.1, "beta 3.4"), (5.2, 4.9, "gamma 5.6")]
+        for x, y, _ in pts:
+            pk.dot(ax, x, y, t.blue)
+        texts = pk.callouts(ax, pts)
+        fig.canvas.draw()
+        boxes = [Text.get_window_extent(tx) for tx in texts]
+        for i, a in enumerate(boxes):
+            for b in boxes[i + 1:]:
+                assert not a.overlaps(b)
+        assert all(tx.get_color() == t.ink for tx in texts)

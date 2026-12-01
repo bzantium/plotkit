@@ -13,13 +13,16 @@ license-files = ["LICENSE", "src/plotkit/fonts/OFL.txt"]
 authors = [{ name = "bzantium" }]
 dependencies = ["matplotlib>=3.8", "numpy"]
 
+[project.optional-dependencies]
+callouts = ["adjustText>=1.0"]  # pk.callouts: non-overlapping labels for scattered marks
+
 [project.urls]
 Homepage = "https://github.com/bzantium/plotkit"
 
 [dependency-groups]
 # matplotlib is pinned for the image baselines in tests/baseline/: a different release can
 # rasterize text a pixel differently. Bump it and regenerate the baselines together.
-dev = ["pytest>=8", "pytest-mpl>=0.17", "matplotlib==3.11.2"]
+dev = ["pytest>=8", "pytest-mpl>=0.17", "matplotlib==3.11.2", "adjustText>=1.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
