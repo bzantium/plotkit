@@ -44,7 +44,25 @@ from .marks import (
     value_label,
 )
 from .render import Rendered, render, render_both
-from .theme import DARK, LIGHT, MONO, SANS, THEMES, Theme, current, get_theme, register_fonts, theme
+from .theme import (
+    DARK,
+    LIGHT,
+    MONO,
+    SANS,
+    THEMES,
+    Theme,
+    current,
+    get_theme,
+    register_colormaps,
+    register_fonts,
+    style_names,
+    theme,
+)
+
+# Importing plotkit (also what plt.style.use("plotkit.light") does) makes the packaged fonts and
+# colormaps available to matplotlib. No rcParams change until a style or theme() is applied.
+register_fonts()
+register_colormaps()
 
 __version__ = "0.1.0"
 
@@ -53,6 +71,6 @@ __all__ = [
     "band", "bar", "bar_width", "bare_axes", "boundaries", "canvas", "category_axis",
     "colorbar", "contrast", "current", "dot", "figure", "footer", "get_theme", "header", "heatmap",
     "is_numeric", "label_inside", "legend", "line", "new_figure", "panel_title", "px", "range_dot", "register_fonts",
-    "render", "render_both", "save", "span", "stacked_bar", "style_axes", "text_on", "theme", "tile",
+    "register_colormaps", "render", "render_both", "save", "span", "stacked_bar", "style_axes", "style_names", "text_on", "theme", "tile",
     "value_label",
 ]  # fmt: skip

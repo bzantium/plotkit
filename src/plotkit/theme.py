@@ -141,37 +141,29 @@ def current() -> Theme:
     return _active[-1]
 
 
+STYLES = pathlib.Path(__file__).parent  # base.mplstyle, light.mplstyle, dark.mplstyle
+
+
+def style_names(t: Theme) -> list[str]:
+    """Dotted style names for a theme, usable with ``plt.style.use`` / ``plt.style.context``."""
+    return ["plotkit.base", f"plotkit.{t.name}"]
+
+
+def register_colormaps() -> None:
+    """Register ``plotkit_seq_{light,dark}`` and ``plotkit_div_{light,dark}`` (idempotent)."""
+    for t in THEMES.values():
+        for cmap in (t.seq_cmap(f"plotkit_seq_{t.name}"), t.div_cmap(f"plotkit_div_{t.name}")):
+            if cmap.name not in matplotlib.colormaps:
+                matplotlib.colormaps.register(cmap)
+
+
 def rc(t: Theme) -> dict:
-    """The rcParams a theme sets."""
-    return {
-        "font.family": [SANS],
-        "font.size": 10,
-        "text.color": t.ink,
-        "axes.labelcolor": t.ink2,
-        "axes.edgecolor": t.axis,
-        "axes.facecolor": t.bg,
-        "axes.titlesize": 11,
-        "axes.titleweight": "semibold",
-        "axes.titlecolor": t.ink,
-        "axes.titlelocation": "left",
-        "axes.titlepad": 10,
-        "axes.labelsize": LABEL_SIZE,
-        "axes.prop_cycle": matplotlib.cycler(color=list(t.series)),
-        "xtick.color": t.ink2,
-        "ytick.color": t.ink2,
-        "xtick.labelsize": TICK_SIZE,
-        "ytick.labelsize": TICK_SIZE,
-        "legend.frameon": False,
-        "legend.fontsize": TEXT_SIZE,
-        "figure.facecolor": t.bg,
-        "savefig.facecolor": t.bg,
-        "figure.dpi": 100,
-        "savefig.dpi": DPI,
-        "svg.fonttype": "none",
-        "lines.linewidth": 2,
-        "lines.solid_capstyle": "round",
-        "lines.solid_joinstyle": "round",
-    }
+    """The rcParams a theme sets: its two style sheets, merged."""
+    out: dict = {}
+    for name in ("base", t.name):
+        out.update(matplotlib.rc_params_from_file(STYLES / f"{name}.mplstyle",
+                                                  use_default_template=False))  # fmt: skip
+    return out
 
 
 @contextlib.contextmanager
@@ -183,9 +175,10 @@ def theme(name: str | Theme | None = "light") -> Iterator[Theme]:
     """
     t = get_theme(name)
     register_fonts()
+    register_colormaps()
     _active.append(t)
     try:
-        with matplotlib.rc_context(rc(t)):
+        with matplotlib.style.context(style_names(t)):
             yield t
     finally:
         _active.pop()

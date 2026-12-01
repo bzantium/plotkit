@@ -49,11 +49,31 @@ needs and restores both on exit. Nothing reads environment variables at import t
 `pk.theme()` / `pk.get_theme(None)` fall back to `$PLOTKIT_THEME` only when no name is given.
 Figures are pyplot-free (`matplotlib.figure.Figure` on an Agg canvas), so no GUI backend is needed.
 
+### Without the API: style sheets
+
+The look also ships as three matplotlib style sheets in the package (matplotlib's dotted names,
+like SciencePlots): `plotkit.base` (type, grid, spines, ticks, line widths) plus one color sheet,
+`plotkit.light` or `plotkit.dark`.
+
+```python
+import matplotlib.pyplot as plt
+plt.style.use(["plotkit.base", "plotkit.light"])   # importing plotkit registers Geist + colormaps
+fig, ax = plt.subplots()
+ax.plot([8, 16, 32, 64], [890, 1720, 2960, 4120], marker="o", label="tuned")
+```
+
+`pk.theme()` applies exactly these sheets. What a style sheet cannot express stays in the Python
+API: Geist Mono tick labels and numbers, rounded bar ends, 2px surface gaps, end-label spacing, the
+header/footer layout and the `<picture>` output. Sequential colormaps are registered as
+`plotkit_seq_light` / `plotkit_seq_dark` (the sheets' `image.cmap`) and diverging ones as
+`plotkit_div_light` / `plotkit_div_dark`.
+
 ### API
 
 | Function | Purpose |
 |---|---|
-| `theme(name)`, `current()`, `get_theme(name)` | Scope a theme; read the active `Theme` (colors, ramps, colormaps) |
+| `theme(name)`, `current()`, `get_theme(name)` | Scope a theme (applies `plotkit.base` + `plotkit.<name>`); read the active `Theme` (colors, ramps, colormaps) |
+| `style_names(theme)`, `register_colormaps()` | The dotted style names for a theme; register the plotkit colormaps |
 | `render_both(fn, name, outdir, alt=)`, `render(...)` | Call a figure function per theme, write `name.png` and `name-dark.png`; returns `Rendered` with `.picture()` / `.markdown()` snippets |
 | `figure(size, title=, subtitle=, note=, ...)` | Figure + axes with header, footer and margins in inches |
 | `canvas(size, title=, subtitle=)` | Axis-free 100 x 10 drawing area for box / tile diagrams |

@@ -168,6 +168,7 @@ def style_axes(
     ax.spines["bottom"].set_visible(baseline)
     ax.spines["bottom"].set_color(t.axis)
     ax.tick_params(axis="both", length=0, pad=6, labelfontfamily=MONO)
+    ax.grid(False)
     if grid:
         ax.grid(axis=grid, color=t.grid, linewidth=1, linestyle="-")
     ax.set_axisbelow(True)
@@ -185,6 +186,7 @@ def bare_axes(ax) -> None:
     """Remove every spine and tick (for bar lists and timelines that label rows directly)."""
     for side in ("top", "right", "left", "bottom"):
         ax.spines[side].set_visible(False)
+    ax.grid(False)
     ax.tick_params(length=0, pad=8)
 
 
@@ -535,6 +537,7 @@ def heatmap(
     ax.set_yticks(np.arange(data.shape[0]) + 0.5, [str(v) for v in ylabels])
     ax.set_xlim(0, data.shape[1])
     ax.set_ylim(data.shape[0], 0)
+    ax.grid(False)
     for side in ("top", "right", "left", "bottom"):
         ax.spines[side].set_visible(False)
     ax.tick_params(length=0, pad=6, labelfontfamily=MONO)

@@ -1,0 +1,47 @@
+# plotkit base: type, marks and chrome shared by both themes.
+# Use with a color sheet:  plt.style.use(["plotkit.base", "plotkit.light"])  (or "plotkit.dark").
+# `import plotkit` (done by the dotted name) registers the packaged Geist fonts and colormaps.
+# Not expressible here, so only the Python API does it: tick labels in Geist Mono, rounded bar ends,
+# surface gaps, end labels, header/footer layout.
+
+font.family:            Geist
+font.size:              10
+
+figure.figsize:         8, 4.6
+figure.dpi:             100
+savefig.dpi:            200
+savefig.bbox:           standard
+svg.fonttype:           none
+
+axes.titlesize:         11
+axes.titleweight:       semibold
+axes.titlelocation:     left
+axes.titlepad:          10
+axes.labelsize:         9
+axes.labelpad:          6
+axes.spines.top:        False
+axes.spines.right:      False
+axes.spines.left:       False
+axes.grid:              True
+axes.grid.axis:         y
+axes.axisbelow:         True
+grid.linewidth:         1
+grid.linestyle:         -
+
+xtick.labelsize:        8.5
+ytick.labelsize:        8.5
+xtick.major.size:       0
+ytick.major.size:       0
+xtick.minor.size:       0
+ytick.minor.size:       0
+xtick.major.pad:        6
+ytick.major.pad:        6
+
+legend.frameon:         False
+legend.fontsize:        9.5
+
+lines.linewidth:        2
+lines.markersize:       8
+lines.solid_capstyle:   round
+lines.solid_joinstyle:  round
+scatter.marker:         o
