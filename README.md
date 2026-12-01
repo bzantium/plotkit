@@ -158,6 +158,12 @@ What the failures mean, and why they stay:
   a continuous heatmap. The 2:1 floor applies to discrete ordinal marks; use `Theme.seq_steps()`,
   which passes, for those.
 
+## Claude Code skill
+
+[`.claude/skills/plotkit/SKILL.md`](.claude/skills/plotkit/SKILL.md) tells Claude Code when to use
+which template, how `render_both` writes the light/dark pair, and the rules above. Link it into
+your user skills with `ln -sfn ~/project/plotkit/.claude/skills/plotkit ~/.claude/skills/plotkit`.
+
 ## Development
 
 ```bash
