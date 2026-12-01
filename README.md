@@ -73,7 +73,8 @@ Figures from different posts line up because they share a width. `pk.figure(size
 
 `height=` changes only the height (`pk.figure("blog", height=3.9, ...)`), so the width stays
 fixed; a `(width, height)` tuple in inches still works. Saving never crops (`bbox` is not
-`"tight"`), so the pixel size is exactly the preset's.
+`"tight"`), so the pixel size is exactly the preset's (matplotlib 3.8 truncates some heights
+to one pixel less, e.g. 919 instead of 920).
 
 ### SVG
 
@@ -323,9 +324,13 @@ Every example is compared pixel by pixel, in both themes, against `tests/baselin
 uv run pytest tests/test_images.py --mpl-generate-path=tests/baseline
 ```
 
-CI (`.github/workflows/tests.yml`, Ubuntu, Python 3.12, uv) runs the same tests and uploads the
-pytest-mpl HTML summary as the `mpl-results` artifact when a comparison fails. matplotlib is pinned
-in the `dev` group because text rasterization can shift between releases.
+CI (`.github/workflows/tests.yml`, read-only permissions, on pull requests and pushes to `main`)
+runs two jobs: Python 3.12 with the pinned matplotlib and the image comparison (uploading the
+pytest-mpl HTML summary as the `mpl-results` artifact when it fails), and Python 3.11 with
+matplotlib 3.8, the oldest supported, without pytest-mpl. Image comparison turns on only when
+pytest-mpl is installed (`tests/conftest.py`), so plain `pytest` works without it and just skips
+the image tests. matplotlib is pinned in the `dev` group because text rasterization can shift
+between releases.
 
 ## License
 

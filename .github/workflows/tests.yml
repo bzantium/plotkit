@@ -2,14 +2,19 @@ name: tests
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   test:
+    name: test (Python 3.12, pinned matplotlib, image comparison)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0  # setup-uv publishes no floating major tag
         with:
           python-version: "3.12"
       - name: Install
@@ -21,7 +26,20 @@ jobs:
           --mpl-results-path=mpl-results
       - name: Upload pytest-mpl summary
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mpl-results
           path: mpl-results/
+
+  compat:
+    name: compat (Python 3.11, matplotlib 3.8, no image tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      - name: Install the oldest supported matplotlib
+        run: |
+          uv venv .venv-compat --python 3.11
+          uv pip install --python .venv-compat . "matplotlib==3.8.*" pytest
+      - name: Test (pytest-mpl not installed, so image tests skip)
+        run: .venv-compat/bin/python -m pytest

@@ -1,6 +1,6 @@
 """Pixel comparison of every gallery example, both themes, against tests/baseline/ (pytest-mpl).
 
-    pytest                                   # compares (pytest.ini_options adds --mpl)
+    pytest                                   # compares (tests/conftest.py turns on --mpl)
     pytest tests/test_images.py --mpl-generate-path=tests/baseline   # regenerate after a deliberate change
 
 Baselines are saved at 100 dpi to keep the repo small; the gallery is 200 dpi. The comparison
@@ -13,6 +13,8 @@ import pathlib
 import sys
 
 import pytest
+
+pytest.importorskip("pytest_mpl", reason="image comparison needs pytest-mpl (uv sync --group dev)")
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "examples"))
 

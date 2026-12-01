@@ -32,7 +32,6 @@ plotkit = ["*.mplstyle", "fonts/*.ttf", "fonts/OFL.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--mpl"
 
 [tool.ruff]
 line-length = 100
