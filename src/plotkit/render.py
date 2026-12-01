@@ -21,21 +21,23 @@ class Rendered:
     name: str
     alt: str
     paths: tuple[str, ...]
+    svg_paths: tuple[str, ...] = ()
 
     def __iter__(self) -> Iterator[str]:
         return iter(self.paths)
 
-    def _src(self, prefix: str, theme_name: str) -> str:
-        return f"{prefix}{self.name}{SUFFIX[theme_name]}.png"
+    def _src(self, prefix: str, theme_name: str, ext: str = "png") -> str:
+        return f"{prefix}{self.name}{SUFFIX[theme_name]}.{ext}"
 
-    def picture(self, prefix: str = "") -> str:
+    def picture(self, prefix: str = "", ext: str = "png") -> str:
         """``<picture>`` element (GitHub's documented dark-mode method; works in any HTML page).
 
-        ``prefix`` is prepended to the file names, e.g. ``"gallery/"`` or ``"/img/posts/2026/"``.
+        ``prefix`` is prepended to the file names, e.g. ``"gallery/"`` or ``"/img/posts/2026/"``;
+        ``ext="svg"`` points at the SVG pair instead.
         """
         alt = html.escape(self.alt, quote=True)
-        dark = html.escape(self._src(prefix, "dark"), quote=True)
-        light = html.escape(self._src(prefix, "light"), quote=True)
+        dark = html.escape(self._src(prefix, "dark", ext), quote=True)
+        light = html.escape(self._src(prefix, "light", ext), quote=True)
         return (
             f'<picture><source media="(prefers-color-scheme: dark)" srcset="{dark}">'
             f'<img alt="{alt}" src="{light}"></picture>'
@@ -58,13 +60,13 @@ def _check_alt(alt: str) -> str:
 
 def render(
     fn: Callable, name: str, outdir="figures", theme_name: str = "light", *,
-    context: str | float = "paper", **kwargs,
+    context: str | float = "paper", svg: bool = False, **kwargs,
 ) -> str:  # fmt: skip
-    """Call ``fn(**kwargs)`` under one theme and save ``outdir/name[-dark].png``."""
+    """Call ``fn(**kwargs)`` under one theme and save ``outdir/name[-dark].png`` (+ ``.svg``)."""
     t = get_theme(theme_name)
     with theme(t, context=context):
         fig = fn(**kwargs)
-        return save(fig, pathlib.Path(outdir) / f"{name}{SUFFIX[t.name]}.png")
+        return save(fig, pathlib.Path(outdir) / f"{name}{SUFFIX[t.name]}.png", svg=svg)
 
 
 def render_both(
@@ -75,14 +77,19 @@ def render_both(
     alt: str,
     themes: Sequence[str] = ("light", "dark"),
     context: str | float = "paper",
+    svg: bool = False,
     **kwargs,
 ) -> Rendered:
     """Write ``name.png`` (light) and ``name-dark.png`` (dark). ``fn`` returns a Figure.
 
+    ``svg=True`` also writes deterministic ``name.svg`` / ``name-dark.svg`` (text as paths).
     ``context="talk"`` scales the figure for slides (pair it with ``size="slide"``).
     ``alt`` is required: one sentence saying what the figure shows. The returned ``Rendered``
     gives ``.picture(prefix)`` and ``.markdown(prefix)`` snippets for posts and READMEs.
     """
     alt = _check_alt(alt)
-    paths = tuple(render(fn, name, outdir, th, context=context, **kwargs) for th in themes)
-    return Rendered(name=name, alt=alt, paths=paths)
+    paths = tuple(
+        render(fn, name, outdir, th, context=context, svg=svg, **kwargs) for th in themes
+    )
+    svgs = tuple(str(pathlib.Path(p).with_suffix(".svg")) for p in paths) if svg else ()
+    return Rendered(name=name, alt=alt, paths=paths, svg_paths=svgs)

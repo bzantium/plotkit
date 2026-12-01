@@ -67,6 +67,14 @@ Figures from different posts line up because they share a width. `pk.figure(size
 fixed; a `(width, height)` tuple in inches still works. Saving never crops (`bbox` is not
 `"tight"`), so the pixel size is exactly the preset's.
 
+### SVG
+
+`render_both(..., svg=True)` (or `pk.save(fig, path, svg=True)`) also writes `name.svg` and
+`name-dark.svg`. Glyphs are outlined (`svg.fonttype: path`, since readers will not have Geist),
+element ids come from a fixed `svg.hashsalt`, and the date metadata is dropped, so re-rendering an
+unchanged figure gives byte-identical files and clean diffs. `Rendered.picture(prefix, ext="svg")`
+embeds the SVG pair.
+
 ### Context: paper or talk
 
 Style (light/dark) and context (how big) are separate, as in seaborn. `context="talk"` scales every
@@ -125,7 +133,7 @@ header/footer layout and the `<picture>` output. Sequential colormaps are regist
 | `legend(ax, [(label, color)], kind=)` | Square / line / dot swatches, text in ink |
 | `value_label`, `label_inside` | Direct label (numbers in Geist Mono); in-fill label drawn only if it fits |
 | `text_on(fill)`, `contrast(a, b)` | White or near-black for text on a fill; WCAG contrast ratio |
-| `px(ax, n)`, `new_figure`, `save`, `register_fonts` | Pixel lengths, bare figure, 2x PNG save, font registration |
+| `px(ax, n)`, `new_figure`, `save(fig, path, svg=)`, `register_fonts` | Pixel lengths, bare figure, 2x PNG save (plus deterministic SVG), font registration |
 
 Pixel arguments are 1x pixels at the figure's 100 dpi; PNGs are written at 200 dpi.
 

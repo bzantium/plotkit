@@ -176,3 +176,20 @@ def test_talk_slide_is_the_blog_figure_enlarged(tmp_path):
     blog_w, slide_w = pk.SIZES["blog"][0], pk.SIZES["slide"][0]
     assert slide_w == 1.5 * blog_w
     assert talk[0] == pytest.approx(paper[0]) and talk[2] == pytest.approx(paper[2])
+
+
+def test_svg_export_is_deterministic(tmp_path):
+    import sys
+
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1] / "examples"))
+    import timeline
+
+    a = pk.render_both(timeline.make, "t", tmp_path / "a", alt="x", svg=True)
+    b = pk.render_both(timeline.make, "t", tmp_path / "b", alt="x", svg=True)
+    assert [p.rsplit("/", 1)[1] for p in a.svg_paths] == ["t.svg", "t-dark.svg"]
+    for pa, pb in zip(a.svg_paths, b.svg_paths):
+        da, db = open(pa, "rb").read(), open(pb, "rb").read()
+        assert da == db
+        assert b"<dc:date>" not in da
+        assert b"<text" not in da and b"font-family" not in da  # glyphs are paths
+    assert 'srcset="t-dark.svg"' in a.picture(ext="svg")

@@ -310,14 +310,30 @@ def value_label(
     )  # fmt: skip
 
 
-def save(fig, path, dpi: int = 200) -> str:
-    """Write a PNG at 2x and close the figure."""
+SVG_RC = {
+    "svg.hashsalt": "plotkit",  # fixed ids for clip paths and glyphs: same input, same bytes
+    "svg.fonttype": "path",  # readers will not have Geist installed: outline the glyphs
+}
+
+
+def save(fig, path, dpi: int = 200, *, svg: bool = False) -> str:
+    """Write a PNG at 2x (and, with ``svg=True``, a deterministic SVG next to it); close the figure.
+
+    The SVG has text converted to paths, fixed element ids and no date metadata, so re-rendering
+    unchanged figures gives byte-identical files (clean diffs in a repo).
+    """
     import pathlib
+
+    import matplotlib
 
     path = pathlib.Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     finalize(fig)
     fig.savefig(path, dpi=dpi, facecolor=current().bg)
+    if svg:
+        with matplotlib.rc_context(SVG_RC):
+            fig.savefig(path.with_suffix(".svg"), format="svg", facecolor=current().bg,
+                        metadata={"Date": None})  # fmt: skip
     if plt.fignum_exists(fig.number if hasattr(fig, "number") else -1):
         plt.close(fig)
     return str(path)
