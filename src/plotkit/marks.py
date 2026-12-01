@@ -11,6 +11,7 @@ before drawing bars or spans. Linear axes only.
 from __future__ import annotations
 
 import re
+import warnings
 from collections.abc import Callable, Sequence
 
 import matplotlib.pyplot as plt
@@ -102,6 +103,21 @@ def footer(fig, note: str) -> None:
     )  # fmt: skip
 
 
+TALK_MIN_WIDTH = 12.0  # inches: a scaled-up context needs a scaled-up canvas ("slide")
+
+
+def _check_context_width(width: float) -> None:
+    k = S()
+    if k > 1 and width < TALK_MIN_WIDTH:
+        warnings.warn(
+            f"context scale {k:g} on a {width:g}in-wide figure: text and margins grow {k:g}x but "
+            f"the canvas does not, so labels may collide. Use size='slide' (or >= "
+            f"{TALK_MIN_WIDTH:g}in) with context='talk'.",
+            UserWarning,
+            stacklevel=3,
+        )
+
+
 def new_figure(figsize: tuple[float, float]) -> Figure:
     """A pyplot-free Figure on an Agg canvas (no GUI backend, nothing to close)."""
     fig = Figure(figsize=figsize)
@@ -168,6 +184,7 @@ def figure(
     Returns ``(fig, ax)`` for one panel, ``(fig, axes)`` otherwise.
     """
     w, h = figsize = resolve_size(size, height)
+    _check_context_width(w)
     fig = new_figure(figsize)
     axes = fig.subplots(nrows, ncols, squeeze=False, **subplot_kw)
     k = S()  # margins are paper-context inches; a talk figure scales them with its text
@@ -196,6 +213,7 @@ def canvas(
     the height, as in ``figure``.
     """
     w, h = figsize = resolve_size(size, height)
+    _check_context_width(w)
     fig = new_figure(figsize)
     top = header_height(subtitle) + 0.2 * S()
     bottom = bottom * S()

@@ -278,3 +278,20 @@ def test_rendered_snippets_follow_what_was_rendered(tmp_path):
     )
     assert 'srcset="a%20b/f-dark.png"' in both.picture("a b/")
     assert 'src="x%22%3E%3Cimg/f.png"' in both.picture('x"><img/')  # prefix stays inside src
+
+
+def test_talk_context_warns_on_narrow_figures():
+    import warnings
+
+    with pk.theme("light", context="talk"):
+        with pytest.warns(UserWarning, match="size='slide'"):
+            pk.figure("blog", title="t")
+        with pytest.warns(UserWarning):
+            pk.canvas(title="t")
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            pk.figure("slide", title="t")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pk.theme("light"):
+            pk.figure("blog", title="t")
