@@ -13,7 +13,8 @@ import pathlib
 import sys
 
 import numpy as np
-from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangle, Wedge
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle, Wedge
+from matplotlib.transforms import Affine2D
 
 import plotkit as pk
 
@@ -21,20 +22,36 @@ OUT = pathlib.Path(__file__).resolve().parents[1] / "gallery" / "covers"
 
 
 def panel():
-    """Title left, the mechanism on the right (the Gemma 4 MoE cover). For one mechanism that
-    fits in a few cards."""
-    fig, ax, s = pk.cover_canvas("night", glow=(118, 50))
-    pk.cover_title(ax, s, ["The Bottleneck", "Wasn't the Experts"], sub="Example   |   panel", size=27)
-    rng = np.random.default_rng(3)
-    for k, (cx, cy) in enumerate([(92, 49), (124, 49), (92, 23), (124, 23)]):
-        ax.add_patch(FancyBboxPatch((cx, cy), 29, 22, boxstyle="round,pad=0,rounding_size=2",
-                                    facecolor=pk.shade(s.bg, 0.05), edgecolor=s.line, lw=1, zorder=2))
-        lit = set(rng.choice(32, 4, replace=False))
-        for i in range(32):
-            r, c = divmod(i, 8)
-            col = (s.accent if i % 2 else s.accent2) if i in lit else s.line
-            ax.add_patch(Circle((cx + 3.2 + c * 3.2, cy + 17 - r * 3.6), 0.95, color=col, zorder=3))
-        pk.cover_label(ax, s, cx + 2, cy + 2.8, f"chip {k}", size=8)
+    """Title left, the mechanism in a few cards. For one mechanism you can show side by side
+    (shards, chips, workers, stages). Here one card's queue towers out of the frame."""
+    fig, ax, s = pk.cover_canvas("paper")
+    w, h, y0, busy = 19.5, 22, 8, 2
+    xs = [70 + k * 22.5 for k in range(4)]
+    idle = iter([1, 2, 1])  # tiles on the idle cards, left to right; the busy card's tower is below
+    for k, cx in enumerate(xs):
+        ax.add_patch(FancyBboxPatch((cx, y0), w, h, boxstyle="round,pad=0,rounding_size=1.8",
+                                    facecolor=pk.shade(s.bg, 0.4), edgecolor=s.ink if k == busy else s.line,
+                                    lw=1.5 if k == busy else 1, zorder=2))  # fmt: skip
+        pk.cover_label(ax, s, cx + w / 2, y0 + 3, f"shard {k}", size=8, ha="center",
+                       color=s.ink if k == busy else s.ink2)  # fmt: skip
+        for i in range(0 if k == busy else next(idle)):
+            ax.add_patch(FancyBboxPatch((cx + 2.5, y0 + 6.5 + i * 3.6), w - 5, 2.6,
+                                        boxstyle="round,pad=0,rounding_size=0.8",
+                                        facecolor=pk.shade(s.line, -0.08), lw=0, zorder=3))  # fmt: skip
+    # the busy shard's queue: a tower of tiles that leaves the card and the frame
+    cx = xs[busy] + w / 2
+    n = 26
+    for i in range(n):
+        t = i / (n - 1)
+        y = y0 + 6.5 + i * 3.4
+        dx = 3.2 * math.sin(i * 0.55) * t  # the tower sways more as it climbs
+        rot = 7 * math.sin(i * 0.9 + 1) * t
+        tile = FancyBboxPatch((cx - 7.5 + dx, y), 15, 2.6, boxstyle="round,pad=0,rounding_size=0.8",
+                              facecolor=pk.shade(s.accent, 0.5 * t), lw=0, zorder=4)  # fmt: skip
+        tile.set_transform(Affine2D().rotate_deg_around(cx + dx, y + 1.3, rot) + ax.transData)
+        ax.add_patch(tile)
+    pk.cover_title(ax, s, ["One Shard Did", "All the Work"], sub="Example   |   panel", size=30,
+                   y=62)  # fmt: skip
     return fig
 
 
@@ -142,7 +159,7 @@ def isometric():
 def macro():
     """One element shown huge and cropped by the frame. For a single measurement (a utilization, a
     share of time) that should feel big."""
-    fig, ax, s = pk.cover_canvas("indigo", glow=(130, 45))
+    fig, ax, s = pk.cover_canvas("night", glow=(130, 45))
     cx, cy, r = 138, 45, 62
     ax.add_patch(Wedge((cx, cy), r, 90 - 0.97 * 360, 90, width=13, color=s.accent, zorder=2))
     ax.add_patch(Wedge((cx, cy), r, 90, 90 + 0.03 * 360, width=13, color=s.line, zorder=2))

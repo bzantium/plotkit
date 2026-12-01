@@ -52,7 +52,7 @@ SURFACES: dict[str, Surface] = {
     s.name: s
     for s in [
         Surface("night", "#0e1018", "#f2f2f6", "#a9abbd", "#2a2f40", "#e8731c", "#1fae96",
-                glow="#2a2c5e", note="Dark indigo with a soft glow (the Gemma 4 MoE cover)."),
+                glow="#2a2c5e", note="Dark indigo with a soft glow."),
         Surface("ink", "#0a0a0c", "#f5f5f7", "#9a9aa4", "#2a2a31", "#2fc4a8", "#e8731c",
                 note="Near black, no glow: for fine generative patterns."),
         Surface("paper", "#f3efe6", "#17161c", "#57534b", "#d8d0bf", "#e8731c", "#4f46e5",
