@@ -58,7 +58,14 @@ class Theme:
 
     @property
     def is_dark(self) -> bool:
-        return self.name.startswith("dark")
+        """True on a dark surface (judged from ``bg``, so custom themes work too)."""
+        r, g, b = matplotlib.colors.to_rgb(self.bg)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.5
+
+    @property
+    def suffix(self) -> str:
+        """File-name suffix: '' for light, '-dark' for dark, '-<name>' for any other theme."""
+        return SUFFIX.get(self.name, f"-{self.name}")
 
     def seq_cmap(self, name: str = "plotkit_seq") -> LinearSegmentedColormap:
         """Continuous sequential colormap: one hue, low values recede toward the surface."""
@@ -160,8 +167,50 @@ STYLES = pathlib.Path(__file__).parent  # base.mplstyle, light.mplstyle, dark.mp
 
 
 def style_names(t: Theme) -> list[str]:
-    """Dotted style names for a theme, usable with ``plt.style.use`` / ``plt.style.context``."""
-    return ["plotkit.base", f"plotkit.{t.name}"]  # name is "light" or "dark"
+    """Dotted style names for the built-in themes, for plain ``plt.style.use``.
+
+    Only "light" and "dark" have sheets; ``theme()`` itself uses ``plotkit.base`` plus
+    ``color_rc(t)``, so custom themes need no sheet.
+    """
+    if t.name not in ("light", "dark"):
+        raise ValueError(f"no style sheet for custom theme {t.name!r}; use plotkit.theme(t)")
+    return ["plotkit.base", f"plotkit.{t.name}"]
+
+
+def color_rc(t: Theme) -> dict:
+    """The color rcParams of a theme, built from its fields (what light/dark.mplstyle hold)."""
+    return {
+        "axes.prop_cycle": matplotlib.cycler(color=list(t.series)),
+        "figure.facecolor": t.bg,
+        "savefig.facecolor": t.bg,
+        "axes.facecolor": t.bg,
+        "text.color": t.ink,
+        "axes.titlecolor": t.ink,
+        "axes.labelcolor": t.ink2,
+        "xtick.color": t.ink2,
+        "ytick.color": t.ink2,
+        "axes.edgecolor": t.axis,
+        "grid.color": t.grid,
+        "scatter.edgecolors": t.bg,
+        "image.cmap": seq_cmap_name(t),
+    }
+
+
+def seq_cmap_name(t: Theme) -> str:
+    """Registered name of a theme's sequential colormap (registered on first use).
+
+    Built-in ramps are ``plotkit_seq_light`` / ``plotkit_seq_dark``; a custom ramp gets a name
+    with a short content hash, so it never overwrites another theme's.
+    """
+    import hashlib
+
+    builtin = THEMES.get(t.name)
+    name = f"plotkit_seq_{t.name}"
+    if builtin is None or builtin.seq != t.seq:
+        name += "_" + hashlib.sha1(",".join(t.seq).encode()).hexdigest()[:8]
+    if name not in matplotlib.colormaps:
+        matplotlib.colormaps.register(t.seq_cmap(name))
+    return name
 
 
 def register_colormaps() -> None:
@@ -172,13 +221,15 @@ def register_colormaps() -> None:
                 matplotlib.colormaps.register(cmap)
 
 
+def sheet_rc(name: str) -> dict:
+    """The rcParams in one packaged style sheet ("base", "light" or "dark")."""
+    return dict(matplotlib.rc_params_from_file(STYLES / f"{name}.mplstyle",
+                                               use_default_template=False))  # fmt: skip
+
+
 def rc(t: Theme) -> dict:
-    """The rcParams a theme sets: its two style sheets, merged."""
-    out: dict = {}
-    for name in ("base", t.name):
-        out.update(matplotlib.rc_params_from_file(STYLES / f"{name}.mplstyle",
-                                                  use_default_template=False))  # fmt: skip
-    return out
+    """The rcParams ``theme(t)`` sets at paper scale: the base sheet plus the theme's colors."""
+    return {**sheet_rc("base"), **color_rc(t)}
 
 
 def _resolve_context(context: str | float) -> float:
@@ -208,7 +259,8 @@ def theme(name: str | Theme | None = "light", context: str | float = "paper") ->
     register_colormaps()
     _active.append(t)
     try:
-        with matplotlib.style.context(style_names(t)):
+        with matplotlib.style.context("plotkit.base"):
+            matplotlib.rcParams.update(color_rc(t))
             if k != 1.0:
                 rc = matplotlib.rcParams
                 matplotlib.rcParams.update({key: rc[key] * k for key in _SCALED_RC})

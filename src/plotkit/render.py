@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 
 from .marks import save
-from .theme import SUFFIX, get_theme, theme
+from .theme import SUFFIX, Theme, get_theme, theme
 
 
 @dataclass(frozen=True)
@@ -59,14 +59,14 @@ def _check_alt(alt: str) -> str:
 
 
 def render(
-    fn: Callable, name: str, outdir="figures", theme_name: str = "light", *,
+    fn: Callable, name: str, outdir="figures", theme_name: str | Theme = "light", *,
     context: str | float = "paper", svg: bool = False, **kwargs,
 ) -> str:  # fmt: skip
     """Call ``fn(**kwargs)`` under one theme and save ``outdir/name[-dark].png`` (+ ``.svg``)."""
     t = get_theme(theme_name)
     with theme(t, context=context):
         fig = fn(**kwargs)
-        return save(fig, pathlib.Path(outdir) / f"{name}{SUFFIX[t.name]}.png", svg=svg)
+        return save(fig, pathlib.Path(outdir) / f"{name}{t.suffix}.png", svg=svg)
 
 
 def render_both(
@@ -75,7 +75,7 @@ def render_both(
     outdir="figures",
     *,
     alt: str,
-    themes: Sequence[str] = ("light", "dark"),
+    themes: Sequence[str | Theme] = ("light", "dark"),
     context: str | float = "paper",
     svg: bool = False,
     **kwargs,
