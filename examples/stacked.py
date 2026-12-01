@@ -14,7 +14,7 @@ PARTS = [(88, 14, 4), (90, 16, 11), (92, 18, 47)]
 def make():
     t = pk.current()
     fig, ax = pk.figure(
-        (8, 3.6), title="Eager mode spends a third of the step waiting on the host",
+        "blog", height=3.6, title="Eager mode spends a third of the step waiting on the host",
         subtitle="Time per training step on v6e-4 (ms), split by what the device was doing",
         note=NOTE, left=1.6, right=0.6, top=1.25, bottom=0.15,
     )  # fmt: skip

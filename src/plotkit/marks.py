@@ -92,9 +92,42 @@ def new_figure(figsize: tuple[float, float]) -> Figure:
     return fig
 
 
+# Named output sizes, in inches at the figure's 100 dpi. PNGs are saved at 200 dpi, so "blog" is
+# always 1,600 px wide: figures from different posts line up in the same content column.
+SIZES: dict[str, tuple[float, float]] = {
+    "blog": (8.0, 4.6),  # 1600 x 920 px: the default content-width chart
+    "wide": (9.0, 4.6),  # 1800 x 920 px: timelines, diagrams, many categories
+    "banner": (9.0, 2.6),  # 1800 x 520 px: README banners, one-row small multiples
+    "narrow": (6.4, 4.8),  # 1280 x 960 px: slope charts, two-column layouts
+    "square": (6.4, 6.4),  # 1280 x 1280 px: social cards, matrices
+}
+
+
+def resolve_size(
+    size: str | tuple[float, float] = "blog", height: float | None = None
+) -> tuple[float, float]:
+    """``(width, height)`` in inches from a preset name or a tuple; ``height`` overrides only the
+    height, so the width (what lines figures up) stays fixed."""
+    if isinstance(size, str):
+        try:
+            w, h = SIZES[size]
+        except KeyError:
+            raise ValueError(f"unknown size {size!r}; expected one of {sorted(SIZES)}") from None
+    else:
+        w, h = size
+    return (float(w), float(height if height is not None else h))
+
+
+def size_px(size: str | tuple[float, float] = "blog", height: float | None = None, dpi: int = 200):
+    """Pixel size of a saved PNG for a preset (default 2x DPI)."""
+    w, h = resolve_size(size, height)
+    return round(w * dpi), round(h * dpi)
+
+
 def figure(
-    figsize: tuple[float, float] = (8, 4.6),
+    size: str | tuple[float, float] = "blog",
     *,
+    height: float | None = None,
     title: str,
     subtitle: str | None = None,
     note: str | None = None,
@@ -110,10 +143,12 @@ def figure(
 ):
     """Figure + axes with header/footer and margins in inches.
 
+    ``size`` is a preset from ``SIZES`` ("blog", "wide", "banner", "narrow", "square") or a
+    ``(width, height)`` tuple in inches; ``height`` overrides the preset's height only.
     ``top`` defaults to the header height plus 0.35in (room for a panel title or legend).
     Returns ``(fig, ax)`` for one panel, ``(fig, axes)`` otherwise.
     """
-    w, h = figsize
+    w, h = figsize = resolve_size(size, height)
     fig = new_figure(figsize)
     axes = fig.subplots(nrows, ncols, squeeze=False, **subplot_kw)
     top_in = header_height(subtitle) + 0.35 if top is None else top
@@ -131,11 +166,14 @@ def figure(
 
 
 def canvas(
-    figsize: tuple[float, float] = (9, 3.4), *, title: str, subtitle: str | None = None,
-    bottom: float = 0.2,
+    size: str | tuple[float, float] = "wide", *, height: float | None = 3.4, title: str,
+    subtitle: str | None = None, bottom: float = 0.2,
 ):  # fmt: skip
-    """An axis-free 100 x 10 drawing area under a header, for box / tile diagrams."""
-    w, h = figsize
+    """An axis-free 100 x 10 drawing area under a header, for box / tile diagrams.
+
+    Defaults to the "wide" width at 3.4in tall; pass ``height=None`` for the preset's height.
+    """
+    w, h = figsize = resolve_size(size, height)
     fig = new_figure(figsize)
     top = header_height(subtitle) + 0.2
     ax = fig.add_axes([0.012, bottom / h, 0.976, 1 - (top + bottom) / h])

@@ -15,7 +15,7 @@ ROW = 512
 def make():
     t = pk.current()
     fig, ax = pk.canvas(
-        (9, 3.9), title="Packing four sequences saves a whole row of compute",
+        "wide", height=3.9, title="Packing four sequences saves a whole row of compute",
         subtitle="Four sequences (1,060 tokens) in 512-token rows; illustrative lengths",
         bottom=0.45,
     )  # fmt: skip

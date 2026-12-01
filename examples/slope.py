@@ -18,7 +18,7 @@ ROWS = [  # (name, before MFU %, after MFU %, role)
 def make():
     t = pk.current()
     fig, ax = pk.figure(
-        (6.4, 4.8), title="The MoE model gained the most",
+        "narrow", title="The MoE model gained the most",
         subtitle="Model FLOPs utilization (%) on v6e-8,\nbefore and after the sharding rewrite",
         note=NOTE, left=0.75, right=1.55, bottom=0.35, top=1.2,
     )  # fmt: skip

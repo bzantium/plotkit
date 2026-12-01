@@ -21,7 +21,7 @@ import plotkit as pk
 
 def throughput():
     t = pk.current()                                  # colors of the active theme
-    fig, ax = pk.figure((8, 4.4), title="Static shapes double throughput",
+    fig, ax = pk.figure("blog", title="Static shapes double throughput",
                         subtitle="Tokens/s per chip by batch size", note="Mean of 3 runs.")
     pk.style_axes(ax, "Tokens/s"); pk.category_axis(ax, [8, 16, 32, 64], "Batch")
     pk.line(ax, range(4), [890, 1720, 2960, 4120], t.blue, "Static", "4,120")
@@ -49,6 +49,23 @@ needs and restores both on exit. Nothing reads environment variables at import t
 `pk.theme()` / `pk.get_theme(None)` fall back to `$PLOTKIT_THEME` only when no name is given.
 Figures are pyplot-free (`matplotlib.figure.Figure` on an Agg canvas), so no GUI backend is needed.
 
+### Output sizes
+
+Figures from different posts line up because they share a width. `pk.figure(size=...)` and
+`pk.canvas(size=...)` take a preset (pixels as saved, at 2x):
+
+| Preset | Inches | PNG pixels | For |
+|---|---|---|---|
+| `blog` (default) | 8.0 x 4.6 | 1600 x 920 | a chart in the post's content column |
+| `wide` | 9.0 x 4.6 | 1800 x 920 | timelines, diagrams, many categories |
+| `banner` | 9.0 x 2.6 | 1800 x 520 | README banners, one-row small multiples |
+| `narrow` | 6.4 x 4.8 | 1280 x 960 | slope charts, side-by-side layouts |
+| `square` | 6.4 x 6.4 | 1280 x 1280 | social cards, matrices |
+
+`height=` changes only the height (`pk.figure("blog", height=3.9, ...)`), so the width stays
+fixed; a `(width, height)` tuple in inches still works. Saving never crops (`bbox` is not
+`"tight"`), so the pixel size is exactly the preset's.
+
 ### Without the API: style sheets
 
 The look also ships as three matplotlib style sheets in the package (matplotlib's dotted names,
@@ -75,7 +92,8 @@ header/footer layout and the `<picture>` output. Sequential colormaps are regist
 | `theme(name)`, `current()`, `get_theme(name)` | Scope a theme (applies `plotkit.base` + `plotkit.<name>`); read the active `Theme` (colors, ramps, colormaps) |
 | `style_names(theme)`, `register_colormaps()` | The dotted style names for a theme; register the plotkit colormaps |
 | `render_both(fn, name, outdir, alt=)`, `render(...)` | Call a figure function per theme, write `name.png` and `name-dark.png`; returns `Rendered` with `.picture()` / `.markdown()` snippets |
-| `figure(size, title=, subtitle=, note=, ...)` | Figure + axes with header, footer and margins in inches |
+| `figure(size, height=, title=, subtitle=, note=, ...)` | Figure + axes at a size preset, with header, footer and margins in inches |
+| `SIZES`, `resolve_size`, `size_px` | The presets; inches and saved pixels for a preset |
 | `canvas(size, title=, subtitle=)` | Axis-free 100 x 10 drawing area for box / tile diagrams |
 | `header`, `footer`, `panel_title` | Title + subtitle, bottom note, quiet small-multiple panel title |
 | `style_axes`, `category_axis`, `bare_axes` | Hairline grid, baseline only, mono ticks; even categories; no chrome |

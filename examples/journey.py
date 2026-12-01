@@ -19,7 +19,7 @@ def make():
     t = pk.current()
     base, last = STEPS[0][1], STEPS[-1][1]
     fig, ax = pk.figure(
-        (8, 3.9), title=f"From {base:,} to {last:,} tokens/s per chip",
+        "blog", height=3.9, title=f"From {base:,} to {last:,} tokens/s per chip",
         subtitle="Training throughput after each step, one v6e chip, 1B-parameter decoder, seq 2,048",
         note=NOTE, left=2.75, right=0.3, bottom=0.15,
     )  # fmt: skip

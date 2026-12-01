@@ -14,7 +14,7 @@ AFTER = [890, 1720, 2960, 4120]
 def make():
     t = pk.current()
     fig, ax = pk.figure(
-        (8, 4.6), title="Static shapes nearly double throughput at batch 64",
+        "blog", title="Static shapes nearly double throughput at batch 64",
         subtitle="Tokens/s per chip before and after padding every batch to a fixed length",
         note=NOTE,
     )  # fmt: skip

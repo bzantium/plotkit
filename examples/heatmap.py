@@ -20,7 +20,7 @@ def data():
 
 def make():
     fig, ax = pk.figure(
-        (8, 4.4), title="Throughput saturates past batch 32",
+        "blog", height=4.4, title="Throughput saturates past batch 32",
         subtitle="Decode throughput per chip (thousand tokens/s) by batch size and sequence length",
         note=NOTE, left=0.95, right=0.3,
     )  # fmt: skip

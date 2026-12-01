@@ -26,7 +26,7 @@ def runs(final, k, spread, seed, n=5):
 def make():
     t = pk.current()
     fig, ax = pk.figure(
-        (8, 4.6), title="Warmup 2,000 converges lower, with less spread",
+        "blog", title="Warmup 2,000 converges lower, with less spread",
         subtitle="Training loss from step 200, mean of 5 seeds (line) and min-max across seeds (band)",
         note=NOTE, right=0.8,
     )  # fmt: skip

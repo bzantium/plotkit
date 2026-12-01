@@ -15,7 +15,7 @@ TORCH = [(2.10, 2.26, 2.61), (1.81, 1.90, 2.08), (1.20, 1.24, 1.34), (0.95, 1.18
 def make():
     t = pk.current()
     fig, ax = pk.figure(
-        (8, 4.4), title="Same medians, wider tails on the collective",
+        "blog", height=4.4, title="Same medians, wider tails on the collective",
         subtitle="Per-op device time over 20 runs on v6e-4: median (dot) and min-max (track)",
         note=NOTE, left=1.55,
     )  # fmt: skip

@@ -59,7 +59,7 @@ def make():
         ("TorchTPU eager", t.orange, *torch_eager()),
     ]
     fig, ax = pk.figure(
-        (9, 3.9), title="One program per step in JAX, hundreds in eager mode",
+        "wide", height=3.9, title="One program per step in JAX, hundreds in eager mode",
         subtitle="XLA programs on one TPU v6e core over the first 140 ms of training (trace view)",
         note=NOTE + " fwd / bwd / opt: forward, backward and optimizer graphs.", left=1.6, right=1.15, top=1.3, bottom=0.6,
     )  # fmt: skip

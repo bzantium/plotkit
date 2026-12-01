@@ -119,3 +119,25 @@ def test_end_labels_spread_apart_and_stay_ink(tmp_path):
         assert all(a.get_color() == t.ink for a in anns)
         assert anns[3].xyann[1] == 0 and not anns[3].arrow_patch.get_visible()
         assert any(a.arrow_patch.get_visible() for a in anns[:3])
+
+
+@pytest.mark.parametrize("size", sorted(pk.SIZES))
+def test_size_presets_give_fixed_pixels(size, tmp_path):
+    from matplotlib import image
+
+    def fig():
+        f, ax = pk.figure(size, title="A long title that does not change the canvas size")
+        ax.set_ylabel("a very long y label " * 3)
+        return f
+
+    path = pk.render(fig, "s", tmp_path)
+    h, w = image.imread(path).shape[:2]
+    assert (w, h) == pk.size_px(size)
+
+
+def test_height_override_keeps_width():
+    assert pk.resolve_size("blog", 3.9) == (8.0, 3.9)
+    assert pk.size_px("wide", 3.9) == (1800, 780)
+    assert pk.resolve_size((5, 2)) == (5.0, 2.0)
+    with pytest.raises(ValueError):
+        pk.resolve_size("poster")

@@ -18,7 +18,7 @@ PEAK = 918
 def make():
     t = pk.current()
     fig, ax = pk.figure(
-        (8, 4.6), title="Eager dispatch costs most at small matmuls",
+        "blog", title="Eager dispatch costs most at small matmuls",
         subtitle="bf16 square matmul, TFLOP/s on one v6e chip, by matrix size (N x N x N)",
         note=NOTE, right=1.25,
     )  # fmt: skip
