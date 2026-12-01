@@ -507,7 +507,7 @@ def line(
 ):  # fmt: skip
     """2px line with 8pt markers ringed in the surface color, and an optional end label."""
     t = current()
-    pts = [(x, y) for x, y in zip(xs, ys) if y is not None]
+    pts = [(x, y) for x, y in zip(xs, ys) if _finite(x) and _finite(y)]  # None, NaN, inf: gaps
     if not pts:
         return
     px_, py_ = zip(*pts)
@@ -520,11 +520,21 @@ def line(
         end_label_at(ax, end_label, (px_[-1], py_[-1]), end_dx, end_dy)
 
 
+def _finite(v) -> bool:
+    try:
+        return v is not None and bool(np.isfinite(float(v)))
+    except (TypeError, ValueError):
+        return False
+
+
 def end_label_at(ax, text: str, xy: tuple[float, float], dx: float = 10, dy: float = 0):
     """A line-end label in ink. ``spread_labels`` (run by ``save``) keeps neighbors apart.
 
-    Each label gets a hairline leader that is shown only if the label had to move.
+    Each label gets a hairline leader that is shown only if the label had to move. Returns the
+    annotation, or None (nothing drawn) when ``xy`` is not finite.
     """
+    if not (_finite(xy[0]) and _finite(xy[1])):
+        return None
     t = current()
     ann = value_label(
         ax, text, xy, dx, dy, ha="left", va="center", size=TEXT_SIZE,
@@ -573,6 +583,7 @@ def spread_labels(fig, *, gap: float | None = None, leader_min: float = 2.0) -> 
     """
     for ax in fig.axes:
         anns = [a for a in ax.texts if hasattr(a, "_plotkit_end")]
+        anns = [a for a in anns if np.isfinite(ax.transData.transform(a.xy)).all()]
         if len(anns) < 2:
             continue
         to_pt = 72 / fig.dpi

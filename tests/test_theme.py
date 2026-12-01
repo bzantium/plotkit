@@ -213,3 +213,22 @@ def test_callouts_do_not_overlap():
             for b in boxes[i + 1:]:
                 assert not a.overlaps(b)
         assert all(tx.get_color() == t.ink for tx in texts)
+
+
+def test_nan_and_inf_do_not_crash_save(tmp_path):
+    import math
+
+    def fig():
+        t = pk.current()
+        f, ax = pk.figure("blog", title="t")
+        ax.set_xlim(0, 4)
+        ax.set_ylim(0, 10)
+        pk.line(ax, [0, 1, 2, 3], [1, 2, 3, math.nan], t.blue, "a", "nan end")
+        pk.line(ax, [0, 1, 2, 3], [1, math.inf, 3, 4], t.orange, "b", "4")
+        pk.line(ax, [0, 1, 2, 3], [math.nan] * 4, t.aqua, "c", "never")
+        assert pk.end_label_at(ax, "x", (math.nan, 1)) is None
+        a = pk.end_label_at(ax, "y", (3, 4))
+        a.xy = (3, math.nan)  # a label whose anchor went bad after creation is skipped
+        return f
+
+    pk.render_both(fig, "nan", tmp_path, alt="x")
