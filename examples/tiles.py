@@ -6,6 +6,8 @@ import plotkit as pk
 from _common import main
 
 NAME = "tiles"
+TITLE = "Tile diagram"
+ALT = "Tile diagram: padding four sequences to 512-token rows computes 2,048 tokens; packing them back to back computes 1,536, one row fewer."
 LENS = [300, 180, 460, 120]  # one batch, four sequences
 ROW = 512
 
@@ -64,4 +66,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

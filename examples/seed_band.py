@@ -6,6 +6,8 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "seed_band"
+TITLE = "Seed band"
+ALT = "Loss curves over 5 seeds: warmup 2,000 ends lower (2.90 vs 3.33) with a narrower min-max band than warmup 500."
 STEPS = np.arange(200, 2001, 20)
 
 
@@ -47,4 +49,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

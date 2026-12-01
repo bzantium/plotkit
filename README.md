@@ -29,8 +29,20 @@ def throughput():
     ax.legend(loc="upper left")
     return fig
 
-pk.render_both(throughput, "throughput", "figures")  # throughput.png + throughput-dark.png
+r = pk.render_both(throughput, "throughput", "figures",   # throughput.png + throughput-dark.png
+                   alt="Static shapes reach 4,120 tokens/s at batch 64, dynamic shapes 2,210.")
+print(r.picture("/img/posts/2026/"))   # <picture> snippet for the post
 ```
+
+`render_both` requires `alt`, one sentence saying what the figure shows. It returns a `Rendered`
+whose `.picture(prefix)` is GitHub's documented dark-mode markup (also works on any HTML page):
+
+```html
+<picture><source media="(prefers-color-scheme: dark)" srcset="figures/throughput-dark.png"><img alt="..." src="figures/throughput.png"></picture>
+```
+
+and whose `.markdown(prefix)` is the two-image variant with `#gh-light-mode-only` /
+`#gh-dark-mode-only` fragments (GitHub only).
 
 `pk.theme("light" | "dark")` is a context manager: it sets the active theme and the rcParams it
 needs and restores both on exit. Nothing reads environment variables at import time;
@@ -42,7 +54,7 @@ Figures are pyplot-free (`matplotlib.figure.Figure` on an Agg canvas), so no GUI
 | Function | Purpose |
 |---|---|
 | `theme(name)`, `current()`, `get_theme(name)` | Scope a theme; read the active `Theme` (colors, ramps, colormaps) |
-| `render_both(fn, name, outdir)`, `render(...)` | Call a figure function per theme, write `name.png` and `name-dark.png` |
+| `render_both(fn, name, outdir, alt=)`, `render(...)` | Call a figure function per theme, write `name.png` and `name-dark.png`; returns `Rendered` with `.picture()` / `.markdown()` snippets |
 | `figure(size, title=, subtitle=, note=, ...)` | Figure + axes with header, footer and margins in inches |
 | `canvas(size, title=, subtitle=)` | Axis-free 100 x 10 drawing area for box / tile diagrams |
 | `header`, `footer`, `panel_title` | Title + subtitle, bottom note, quiet small-multiple panel title |
@@ -64,51 +76,55 @@ Pixel arguments are 1x pixels at the figure's 100 dpi; PNGs are written at 200 d
 ## Gallery
 
 All data in the gallery is made up for illustration. Each script in [`examples/`](examples) is short
-and renders both themes; `python examples/render_all.py` rebuilds everything into `gallery/`.
+and renders both themes; `python examples/render_all.py --readme` rebuilds everything into
+`gallery/` and rewrites this section. Each figure is embedded with the `<picture>` snippet that
+`render_both` returns, so it follows the reader's light or dark setting and carries its alt text.
 
+<!-- gallery:start -->
 ### Journey bars ([journey.py](examples/journey.py))
-![Horizontal journey bars](gallery/journey.png#gh-light-mode-only)
-![Horizontal journey bars](gallery/journey-dark.png#gh-dark-mode-only)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/journey-dark.png"><img alt="Horizontal bars: tokens/s per chip rises from 1,180 at the baseline to 4,350 after four optimization steps (3.7x)." src="gallery/journey.png"></picture>
 
 ### Before / after grouped bars ([before_after.py](examples/before_after.py))
-![Before and after grouped bars](gallery/before_after.png#gh-light-mode-only)
-![Before and after grouped bars](gallery/before_after-dark.png#gh-dark-mode-only)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/before_after-dark.png"><img alt="Grouped bars: static shapes beat dynamic shapes at every batch size, from +46% at batch 8 to +86% at batch 64." src="gallery/before_after.png"></picture>
 
 ### Small multiples ([small_multiples.py](examples/small_multiples.py))
-![Small-multiple panels](gallery/small_multiples.png#gh-light-mode-only)
-![Small-multiple panels](gallery/small_multiples-dark.png#gh-dark-mode-only)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/small_multiples-dark.png"><img alt="Four panels by sequence length: flash attention&#x27;s speedup over XLA attention grows from 1.1x at 512 tokens to 3.5x at 32,768." src="gallery/small_multiples.png"></picture>
 
 ### Tile diagram ([tiles.py](examples/tiles.py))
-![Box and tile diagram](gallery/tiles.png#gh-light-mode-only)
-![Box and tile diagram](gallery/tiles-dark.png#gh-dark-mode-only)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/tiles-dark.png"><img alt="Tile diagram: padding four sequences to 512-token rows computes 2,048 tokens; packing them back to back computes 1,536, one row fewer." src="gallery/tiles.png"></picture>
 
 ### Line sweep ([line_sweep.py](examples/line_sweep.py))
-![Line sweep over sizes](gallery/line_sweep.png#gh-light-mode-only)
-![Line sweep over sizes](gallery/line_sweep-dark.png#gh-dark-mode-only)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/line_sweep-dark.png"><img alt="Lines over matrix size: all three systems approach the 918 TFLOP/s peak at large sizes; eager mode trails most at small sizes." src="gallery/line_sweep.png"></picture>
 
 ### Seed band ([seed_band.py](examples/seed_band.py))
-![Mean line with min-max band over seeds](gallery/seed_band.png#gh-light-mode-only)
-![Mean line with min-max band over seeds](gallery/seed_band-dark.png#gh-dark-mode-only)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/seed_band-dark.png"><img alt="Loss curves over 5 seeds: warmup 2,000 ends lower (2.90 vs 3.33) with a narrower min-max band than warmup 500." src="gallery/seed_band.png"></picture>
 
 ### Dot / range ([dot_range.py](examples/dot_range.py))
-![Median and min-max per category](gallery/dot_range.png#gh-light-mode-only)
-![Median and min-max per category](gallery/dot_range-dark.png#gh-dark-mode-only)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/dot_range-dark.png"><img alt="Dot and range per op: medians are close for both systems; the second system&#x27;s all-reduce has a much wider min-max range." src="gallery/dot_range.png"></picture>
 
 ### Stacked bars ([stacked.py](examples/stacked.py))
-![Stacked bars with surface gaps](gallery/stacked.png#gh-light-mode-only)
-![Stacked bars with surface gaps](gallery/stacked-dark.png#gh-dark-mode-only)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/stacked-dark.png"><img alt="Stacked bars of step time: eager mode takes 157 ms per step, 47 ms of it host or idle time, against 106 ms for JAX jit." src="gallery/stacked.png"></picture>
 
 ### Slope chart ([slope.py](examples/slope.py))
-![Slope chart before to after](gallery/slope.png#gh-light-mode-only)
-![Slope chart before to after](gallery/slope-dark.png#gh-dark-mode-only)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/slope-dark.png"><img alt="Slope chart: the MoE model&#x27;s utilization rises from 22% to 41%, the largest gain of five models." src="gallery/slope.png"></picture>
 
 ### Heatmap ([heatmap.py](examples/heatmap.py))
-![Sequential heatmap with colorbar](gallery/heatmap.png#gh-light-mode-only)
-![Sequential heatmap with colorbar](gallery/heatmap-dark.png#gh-dark-mode-only)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/heatmap-dark.png"><img alt="Heatmap of throughput by batch size and sequence length: throughput grows with batch up to about 32 and falls with sequence length." src="gallery/heatmap.png"></picture>
 
 ### Trace timeline ([timeline.py](examples/timeline.py))
-![Profiler trace timeline of XLA programs per training step](gallery/timeline.png#gh-light-mode-only)
-![Profiler trace timeline of XLA programs per training step](gallery/timeline-dark.png#gh-dark-mode-only)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/timeline-dark.png"><img alt="Trace timeline: JAX runs one program per training step, compiled TorchTPU runs three, eager TorchTPU runs hundreds of small ones." src="gallery/timeline.png"></picture>
+<!-- gallery:end -->
 
 ## Design rules
 

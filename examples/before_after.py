@@ -4,6 +4,8 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "before_after"
+TITLE = "Before / after grouped bars"
+ALT = "Grouped bars: static shapes beat dynamic shapes at every batch size, from +46% at batch 8 to +86% at batch 64."
 BATCH = [8, 16, 32, 64]
 BEFORE = [610, 1040, 1690, 2210]
 AFTER = [890, 1720, 2960, 4120]
@@ -35,4 +37,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

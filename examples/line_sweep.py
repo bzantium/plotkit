@@ -4,6 +4,8 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "line_sweep"
+TITLE = "Line sweep"
+ALT = "Lines over matrix size: all three systems approach the 918 TFLOP/s peak at large sizes; eager mode trails most at small sizes."
 SIZES = [512, 1024, 2048, 4096, 8192]
 SERIES = [  # (label, theme slot, TFLOP/s per size)
     ("jax.jit", "blue", [41, 214, 618, 796, 842]),
@@ -33,4 +35,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

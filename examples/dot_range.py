@@ -4,6 +4,8 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "dot_range"
+TITLE = "Dot / range"
+ALT = "Dot and range per op: medians are close for both systems; the second system's all-reduce has a much wider min-max range."
 OPS = ["Attention", "MLP", "Matmul 4k", "All-reduce 64 MB", "LayerNorm"]
 # (min, median, max) in ms over 20 runs
 JAX = [(2.02, 2.11, 2.24), (1.78, 1.84, 1.93), (1.18, 1.21, 1.27), (0.92, 0.98, 1.11), (0.21, 0.23, 0.27)]
@@ -33,4 +35,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

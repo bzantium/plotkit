@@ -4,6 +4,8 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "small_multiples"
+TITLE = "Small multiples"
+ALT = "Four panels by sequence length: flash attention's speedup over XLA attention grows from 1.1x at 512 tokens to 3.5x at 32,768."
 SEQ = [512, 2048, 8192, 32768]
 BEFORE = [3120, 2480, 1310, 420]
 AFTER = [3410, 3150, 2390, 1460]
@@ -39,4 +41,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

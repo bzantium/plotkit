@@ -4,6 +4,8 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "journey"
+TITLE = "Journey bars"
+ALT = "Horizontal bars: tokens/s per chip rises from 1,180 at the baseline to 4,350 after four optimization steps (3.7x)."
 STEPS = [
     ("Baseline: eager PyTorch on TPU", 1180, "gray"),
     ("torch.compile, static shapes", 2410, "blue"),
@@ -36,4 +38,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

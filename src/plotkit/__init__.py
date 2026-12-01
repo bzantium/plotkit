@@ -8,7 +8,8 @@
         ...
         return f
 
-    pk.render_both(fig, "throughput", "figures")   # figures/throughput.png + throughput-dark.png
+    r = pk.render_both(fig, "throughput", "figures", alt="Throughput doubles with static shapes.")
+    print(r.picture("figures/"))   # <picture> that follows the reader's light/dark setting
 """
 
 from .marks import (
@@ -42,13 +43,13 @@ from .marks import (
     tile,
     value_label,
 )
-from .render import render, render_both
+from .render import Rendered, render, render_both
 from .theme import DARK, LIGHT, MONO, SANS, THEMES, Theme, current, get_theme, register_fonts, theme
 
 __version__ = "0.1.0"
 
 __all__ = [
-    "DARK", "LIGHT", "MONO", "SANS", "THEMES", "Theme",
+    "DARK", "LIGHT", "MONO", "SANS", "THEMES", "Rendered", "Theme",
     "band", "bar", "bar_width", "bare_axes", "boundaries", "canvas", "category_axis",
     "colorbar", "contrast", "current", "dot", "figure", "footer", "get_theme", "header", "heatmap",
     "is_numeric", "label_inside", "legend", "line", "new_figure", "panel_title", "px", "range_dot", "register_fonts",

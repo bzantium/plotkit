@@ -48,7 +48,7 @@ def test_render_both_restores_rcparams(tmp_path):
         pk.bar(ax, 0, 1, 0.3, pk.current().blue)
         return f
 
-    pk.render_both(fig, "x", tmp_path)
+    pk.render_both(fig, "x", tmp_path, alt="A bar.")
     assert _snapshot() == before
 
 
@@ -79,3 +79,23 @@ def test_text_on_picks_readable_ink():
     for t in (pk.LIGHT, pk.DARK):
         for c in t.series + (t.gray,):
             assert pk.contrast(pk.text_on(c), c) >= 4.5, (t.name, c)
+
+
+def test_render_both_requires_alt(tmp_path):
+    with pytest.raises(TypeError):
+        pk.render_both(lambda: None, "x", tmp_path)
+    with pytest.raises(ValueError):
+        pk.render_both(lambda: None, "x", tmp_path, alt="  ")
+
+
+def test_snippets():
+    r = pk.Rendered("fig", 'Bars "A" & [B]', ("fig.png", "fig-dark.png"))
+    assert r.picture("img/") == (
+        '<picture><source media="(prefers-color-scheme: dark)" srcset="img/fig-dark.png">'
+        '<img alt="Bars &quot;A&quot; &amp; [B]" src="img/fig.png"></picture>'
+    )
+    assert r.markdown() == (
+        '![Bars "A" & \\[B\\]](fig.png#gh-light-mode-only)\n'
+        '![Bars "A" & \\[B\\]](fig-dark.png#gh-dark-mode-only)'
+    )
+    assert list(r) == ["fig.png", "fig-dark.png"]

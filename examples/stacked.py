@@ -4,6 +4,8 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "stacked"
+TITLE = "Stacked bars"
+ALT = "Stacked bars of step time: eager mode takes 157 ms per step, 47 ms of it host or idle time, against 106 ms for JAX jit."
 ROWS = ["JAX jit", "TorchTPU compiled", "TorchTPU eager"]
 # ms per training step: compute, collectives, host / idle
 PARTS = [(88, 14, 4), (90, 16, 11), (92, 18, 47)]
@@ -38,4 +40,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

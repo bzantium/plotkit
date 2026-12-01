@@ -4,6 +4,8 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "slope"
+TITLE = "Slope chart"
+ALT = "Slope chart: the MoE model's utilization rises from 22% to 41%, the largest gain of five models."
 ROWS = [  # (name, before MFU %, after MFU %, role)
     ("MoE 16B", 22, 41, "blue"),
     ("Llama 8B", 38, 52, "gray"),
@@ -39,4 +41,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

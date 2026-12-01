@@ -9,6 +9,8 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "timeline"
+TITLE = "Trace timeline"
+ALT = "Trace timeline: JAX runs one program per training step, compiled TorchTPU runs three, eager TorchTPU runs hundreds of small ones."
 XMAX = 140  # ms shown
 
 
@@ -84,4 +86,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

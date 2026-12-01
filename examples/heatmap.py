@@ -6,6 +6,8 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "heatmap"
+TITLE = "Heatmap"
+ALT = "Heatmap of throughput by batch size and sequence length: throughput grows with batch up to about 32 and falls with sequence length."
 BATCH = [1, 8, 16, 32, 64, 128]
 SEQ = [512, 1024, 2048, 4096, 8192]
 
@@ -30,4 +32,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)
