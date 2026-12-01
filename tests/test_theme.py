@@ -232,3 +232,21 @@ def test_nan_and_inf_do_not_crash_save(tmp_path):
         return f
 
     pk.render_both(fig, "nan", tmp_path, alt="x")
+
+
+@pytest.mark.parametrize("x0", [0.5 + k * 0.0125 for k in range(8)])
+def test_end_labels_close_in_x_share_a_column(x0):
+    """Ends 0.02 apart in x must be spread wherever they fall (no fixed column boundaries)."""
+    from matplotlib.text import Text
+
+    with pk.theme("light") as t:
+        fig, ax = pk.figure("blog", title="t")
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 100)
+        pk.line(ax, [0, x0], [0, 50], t.blue, end_label="50.0")
+        pk.line(ax, [0, x0 + 0.02], [0, 50.5], t.orange, end_label="50.5")
+        pk.spread_labels(fig)
+        fig.canvas.draw()
+        a, b = sorted((Text.get_window_extent(x) for x in ax.texts if hasattr(x, "_plotkit_end")),
+                      key=lambda bb: bb.y0)  # fmt: skip
+        assert b.y0 >= a.y1 - 0.5  # stacked, at most touching

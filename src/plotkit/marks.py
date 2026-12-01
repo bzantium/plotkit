@@ -574,12 +574,33 @@ def spread_positions(targets: Sequence[float], gap: float) -> list[float]:
     return out
 
 
-def spread_labels(fig, *, gap: float | None = None, leader_min: float = 2.0) -> None:
+def _x_groups(ax, anns, to_pt: float, col_gap: float) -> list[list]:
+    """Group labels into columns: sort by anchor x and split where neighbors are more than
+    ``col_gap`` points apart (so labels 0.02 data units apart always share a column)."""
+    pts = []
+    for a in anns:
+        x_px, y_px = ax.transData.transform(a.xy)
+        pts.append((x_px * to_pt, a, y_px * to_pt))
+    pts.sort(key=lambda p: p[0])
+    groups: list[list] = []
+    last_x = None
+    for x, a, y in pts:
+        if last_x is None or x - last_x > col_gap:
+            groups.append([])
+        groups[-1].append((a, y))
+        last_x = x
+    return groups
+
+
+def spread_labels(
+    fig, *, gap: float | None = None, leader_min: float = 2.0, col_gap: float = 24.0
+) -> None:
     """Nudge line-end labels apart so neighbors are at least one text height apart.
 
-    Works per axes on labels made by ``line(..., end_label=)`` / ``end_label_at`` that share a
-    column. ``gap`` is in points (default: the tallest rendered label box). Labels that moved more than
-    ``leader_min`` points get their hairline leader. Idempotent; ``save`` calls it.
+    Works per axes on labels made by ``line(..., end_label=)`` / ``end_label_at``. Labels form a
+    column when their anchors are within ``col_gap`` points of the previous one along x.
+    ``gap`` is in points (default: the tallest rendered label box). Labels that moved more
+    than ``leader_min`` points get their leader. Idempotent; ``save`` calls it.
     """
     for ax in fig.axes:
         anns = [a for a in ax.texts if hasattr(a, "_plotkit_end")]
@@ -587,11 +608,7 @@ def spread_labels(fig, *, gap: float | None = None, leader_min: float = 2.0) -> 
         if len(anns) < 2:
             continue
         to_pt = 72 / fig.dpi
-        cols: dict[int, list] = {}
-        for a in anns:
-            x_px, y_px = ax.transData.transform(a.xy)
-            cols.setdefault(round(x_px * to_pt / 24), []).append((a, y_px * to_pt))
-        for group in cols.values():
+        for group in _x_groups(ax, anns, to_pt, col_gap):
             if len(group) < 2:
                 continue
             if gap is None:
