@@ -21,18 +21,18 @@ Python 3.11+, matplotlib and numpy. The Geist fonts ship inside the package; not
 ```python
 import plotkit as pk
 
-def throughput():
+def throughput(size="blog"):
     t = pk.current()                                  # colors of the active theme
-    fig, ax = pk.figure("blog", title="Static shapes double throughput",
-                        subtitle="Tokens/s per chip by batch size", note="Mean of 3 runs.")
-    pk.style_axes(ax, "Tokens/s"); pk.category_axis(ax, [8, 16, 32, 64], "Batch")
-    pk.line(ax, range(4), [890, 1720, 2960, 4120], t.blue, "Static", "4,120")
-    pk.line(ax, range(4), [610, 1040, 1690, 2210], t.gray, "Dynamic", "2,210")
-    ax.legend(loc="upper left")
+    fig, ax = pk.figure(size, title="Tuned nearly doubles the baseline",
+                        subtitle="Throughput (items/s) by batch size", note="Mean of 3 runs.")
+    pk.style_axes(ax, "Items/s"); pk.category_axis(ax, [8, 16, 32, 64], "Batch size")
+    pk.line(ax, range(4), [890, 1720, 2960, 4120], t.blue, "Tuned", "4,120")
+    pk.line(ax, range(4), [610, 1040, 1690, 2210], t.gray, "Baseline", "2,210")
+    pk.legend(ax, [("Tuned", t.blue), ("Baseline", t.gray)], kind="line", loc="upper left")
     return fig
 
 r = pk.render_both(throughput, "throughput", "figures",   # throughput.png + throughput-dark.png
-                   alt="Static shapes reach 4,120 tokens/s at batch 64, dynamic shapes 2,210.")
+                   alt="Tuned reaches 4,120 items/s at batch 64, the baseline 2,210.")
 print(r.picture("/img/posts/2026/"))   # <picture> snippet for the post
 ```
 
@@ -88,7 +88,8 @@ pk.render_both(throughput, "throughput-talk", "slides", alt="...", context="talk
 with pk.theme("dark", context="talk"): ...     # or scope it yourself; "paper" is the default
 ```
 
-(`size=` is passed through to the figure function, which forwards it to `pk.figure`.) Sizes given
+Extra keyword arguments of `render_both` go to the figure function, so `size="slide"` reaches
+`throughput(size=...)` above, which hands it to `pk.figure`. Sizes given
 to plotkit functions are paper sizes and scale automatically; for raw matplotlib calls in figure
 code, wrap points with `pk.fs()` (`ax.text(..., fontsize=pk.fs(9))`).
 
@@ -208,7 +209,15 @@ and renders both themes; `python examples/render_all.py --readme` rebuilds every
 - **Sequential = one hue, light to dark** (on dark surfaces, low values recede into the surface).
   **Diverging = two hues with a gray midpoint** (orange arm, gray, indigo arm).
 - **Numbers in Geist Mono**, words in Geist. Bold 16pt title, 10.5pt subtitle, 8.5-9pt axes.
-- **Label what was measured.** Footers say where data came from; illustrative data says so.
+- **Line-end labels never collide and never take the series color.** Converging ends are nudged
+  apart by at least one text height, with a thin gray leader back to the point; past about four
+  converging series, use small multiples instead.
+- **Every figure has alt text** saying what it shows (`render_both` requires it) and ships light and
+  dark twins behind one `<picture>`.
+- **Fixed widths.** Use a size preset so figures line up across posts; scale with `context`, not by
+  resizing the image.
+- **Label what was measured.** Footers say where data came from; illustrative data says so, and uses
+  neutral names (System A, Baseline / Tuned) so it never reads as a claim.
 
 ## Palette validation
 
@@ -240,6 +249,24 @@ What the failures mean, and why they stay:
   lightest steps mean "near zero" (or "near the midpoint") and are meant to recede into the surface on
   a continuous heatmap. The 2:1 floor applies to discrete ordinal marks; use `Theme.seq_steps()`,
   which passes, for those.
+
+## Prior art
+
+plotkit borrows ideas, not code, from these projects:
+
+- [SciencePlots](https://github.com/garrettj403/SciencePlots): themes shipped as `.mplstyle` files
+  inside a package and loaded by dotted name.
+- [matplotx](https://github.com/nschloe/matplotx): `line_labels`, the min-distance placement of line
+  end labels that `spread_labels` solves exactly.
+- [aquarel](https://github.com/lgienapp/aquarel): a theme as a context manager that restores
+  matplotlib's state on exit.
+- [seaborn](https://seaborn.pydata.org/tutorial/aesthetics.html): the split between style (how it
+  looks) and context (how big it is), here `theme(...)` vs `context=`.
+- [pytest-mpl](https://pytest-mpl.readthedocs.io): baseline image comparison and the HTML summary.
+- [bbplot](https://github.com/bbc/bbplot): the BBC's `finalise_plot`, which exports at fixed sizes
+  so charts line up across articles.
+- [tueplots](https://github.com/pnkraemer/tueplots): figure sizes derived from the target layout.
+- [adjustText](https://github.com/Phlya/adjustText): the optional engine behind `pk.callouts`.
 
 ## Claude Code skill
 

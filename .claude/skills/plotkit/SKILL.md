@@ -14,6 +14,8 @@ https://github.com/bzantium/plotkit. The gallery in its README shows every templ
 ```bash
 uv add "plotkit @ git+https://github.com/bzantium/plotkit@v0.1.0"   # pin a tag
 # or, without a pyproject: pip install "git+https://github.com/bzantium/plotkit@v0.1.0"
+# alt=, sizes, context, svg and callouts arrive with the release after v0.1.0; until it is tagged,
+# pin the commit or branch that has them.
 ```
 
 Keep figure code in the project (`analysis/plots.py` or similar) reading the project's own results
@@ -25,28 +27,48 @@ files (TSV/JSON), never typed-in numbers. Write PNGs to `docs/figures/` (repo) o
 ```python
 import plotkit as pk
 
-def speedup():                                    # a figure function: build and return the figure
+def speedup(size="blog"):                         # a figure function: build and return the figure
     t = pk.current()                              # colors of the active theme (t.blue, t.orange, t.aqua, t.gray)
-    fig, ax = pk.figure((8, 4.4), title="What the post claims, as a sentence",
+    fig, ax = pk.figure(size, title="What the post claims, as a sentence",
                         subtitle="What is plotted, units, hardware", note="Source: results/x.tsv")
     pk.style_axes(ax, "TFLOP/s")
     pk.category_axis(ax, sizes, "tokens per step")
     pk.line(ax, range(len(sizes)), ys, t.blue, "JAX jit", f"{ys[-1]:.0f}")
-    pk.legend(ax, [("JAX jit", t.blue)], kind="line")
+    pk.line(ax, range(len(sizes)), zs, t.orange, "TorchTPU", f"{zs[-1]:.0f}")
+    pk.legend(ax, [("JAX jit", t.blue), ("TorchTPU", t.orange)], kind="line")
     return fig
 
-pk.render_both(speedup, "speedup", "docs/figures")  # speedup.png (light) + speedup-dark.png (dark)
+r = pk.render_both(speedup, "speedup", "docs/figures",   # speedup.png (light) + speedup-dark.png
+                   alt="One sentence saying what the chart shows, with the key numbers.")
+print(r.picture("docs/figures/"))                 # paste this where the figure goes
 ```
 
 `render_both` calls the function once per theme inside `pk.theme("light")` / `pk.theme("dark")`,
-so the function must read colors from `pk.current()` at call time, not at import. Embed both:
+so the function must read colors from `pk.current()` at call time, not at import. `alt=` is
+required. Embed the returned snippet, which follows the reader's light/dark setting on GitHub and
+on any HTML page:
 
-```markdown
-![alt text that says what the chart shows](docs/figures/speedup.png#gh-light-mode-only)
-![alt text that says what the chart shows](docs/figures/speedup-dark.png#gh-dark-mode-only)
+```html
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/figures/speedup-dark.png"><img alt="..." src="docs/figures/speedup.png"></picture>
 ```
 
+`r.markdown(prefix)` gives the GitHub-only pair with `#gh-light-mode-only` / `#gh-dark-mode-only`.
 (For the blog's Jekyll markup see the blog-post skill's `references/site.md`.)
+
+Options worth knowing:
+
+- **Sizes**: pass a preset to `pk.figure` / `pk.canvas`: `"blog"` (1600 px wide, the default),
+  `"wide"` (1800), `"banner"` (1800 x 520), `"narrow"` (1280), `"square"`, `"slide"` (2400 x 1350).
+  `height=` changes only the height. Keep one width per post so figures line up.
+- **Slides**: `pk.render_both(fn, name, out, alt=..., context="talk", size="slide")` gives the same
+  figure enlarged 1.5x. In figure code, wrap raw matplotlib sizes with `pk.fs()`
+  (`ax.text(..., fontsize=pk.fs(9))`); plotkit functions scale themselves.
+- **SVG**: `svg=True` also writes deterministic `name.svg` / `name-dark.svg` (text as paths).
+- **End labels**: `pk.line(..., end_label=)` labels are nudged apart automatically when lines end
+  close together (with a gray leader); do not offset them by hand. For scattered points,
+  `pk.callouts(ax, [(x, y, text)], avoid=(xs, ys))` (needs `plotkit[callouts]`).
+- **Plain matplotlib**: `plt.style.use(["plotkit.base", "plotkit.light"])` gives the look without the
+  API (no mono ticks, rounded ends or header layout).
 
 ## Which template
 
@@ -81,7 +103,9 @@ One headline number with no comparison is not a chart: put it in the text or a t
 - **Thin marks**: bars <= 24px with a 4px rounded end, 2px lines, >= 8px ringed markers, 2px gaps.
 - **Sequential = one hue light to dark**; diverging = orange arm, gray midpoint, indigo arm.
 - **Titles state the finding**; the subtitle says what is plotted (units, hardware, settings); the
-  footer says where the data came from. Illustrative data says so.
+  footer says where the data came from. Illustrative data says so and uses neutral names
+  (System A, Baseline / Tuned); real names belong only on real measurements.
+- **Alt text** on every figure says what it shows, with the key numbers.
 - **Check the output**: open both PNGs and look for clipped text, label collisions and contrast in
   dark mode before using them.
 
