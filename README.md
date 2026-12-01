@@ -9,7 +9,7 @@ markers and bars with a rounded data end.
 ## Install
 
 ```bash
-pip install "git+https://github.com/bzantium/plotkit@v0.2.0"   # pin a tag
+pip install "git+https://github.com/bzantium/plotkit@v0.3.0"   # pin a tag
 ```
 
 Python 3.11+, matplotlib and numpy. The Geist fonts ship inside the package; nothing to install.
@@ -227,6 +227,21 @@ and renders both themes; `python examples/render_all.py --readme` rebuilds every
 <picture><source media="(prefers-color-scheme: dark)" srcset="gallery/timeline-dark.png"><img alt="Trace timeline: compiled System A runs one program per training step, compiled System B three, and eager System B hundreds of small ones." src="gallery/timeline.png"></picture>
 <!-- gallery:end -->
 
+## Covers
+
+Post covers (1600 x 900, one image, no dark pair) drawn with `pk.cover_canvas`, `pk.cover_title`
+and `pk.save_cover`, on seven surfaces in `pk.SURFACES` (`night`, `ink`, `paper`, `mint`,
+`blueprint`, `indigo`, `signal`; each tested for text contrast). [examples/covers.py](examples/covers.py)
+has eight layouts, each a made-up post: `panel`, `hero_number`, `split`, `field`, `blueprint`,
+`isometric`, `macro` and `type_only`. `pk.contact_sheet(paths, out)` puts candidates side by side
+with a row of card-size thumbnails, which is how they are compared.
+
+```bash
+python examples/covers.py      # gallery/covers/<layout>.png and gallery/covers/sheet.png
+```
+
+![Eight cover layouts on seven surfaces, with card-size thumbnails below](gallery/covers/sheet.png)
+
 ## Design rules
 
 - **One y-axis per panel.** Two measures means two panels or an index, never a second axis.
@@ -313,6 +328,7 @@ your user skills with `ln -sfn ~/project/plotkit/.claude/skills/plotkit ~/.claud
 uv sync --group dev                       # .venv with plotkit, pytest, pytest-mpl, pinned matplotlib
 uv run pytest                             # render tests, theme scoping, and image comparison
 uv run python examples/render_all.py --readme
+uv run python examples/covers.py           # cover gallery and contact sheet
 bash scripts/validate_palettes.sh         # needs Node 18+
 ```
 
