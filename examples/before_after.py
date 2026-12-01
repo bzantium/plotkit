@@ -4,6 +4,10 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "before_after"
+TITLE = "Before / after grouped bars"
+ALT = (
+    "Grouped bars: the tuned version beats the baseline at every batch size, from +46% at batch 8 to +86% at batch 64."
+)
 BATCH = [8, 16, 32, 64]
 BEFORE = [610, 1040, 1690, 2210]
 AFTER = [890, 1720, 2960, 4120]
@@ -12,15 +16,15 @@ AFTER = [890, 1720, 2960, 4120]
 def make():
     t = pk.current()
     fig, ax = pk.figure(
-        (8, 4.6), title="Static shapes nearly double throughput at batch 64",
-        subtitle="Tokens/s per chip before and after padding every batch to a fixed length",
+        "blog", title="Tuned nearly doubles the baseline at batch 64",
+        subtitle="Throughput (items/s) of the baseline and the tuned version, by batch size",
         note=NOTE,
     )  # fmt: skip
-    pk.style_axes(ax, "Tokens/s per chip")
-    pk.category_axis(ax, BATCH, "Per-chip batch")
+    pk.style_axes(ax, "Items/s")
+    pk.category_axis(ax, BATCH, "Batch size")
     ax.set_ylim(0, 4600)
     w, gap = pk.bar_width(ax, 22), pk.bar_width(ax, 2)
-    rows = [("Dynamic shapes", BEFORE, t.gray), ("Static shapes", AFTER, t.blue)]
+    rows = [("Baseline", BEFORE, t.gray), ("Tuned", AFTER, t.blue)]
     for j, (_, vals, color) in enumerate(rows):
         off = (j - 0.5) * (w + gap)
         for i, v in enumerate(vals):
@@ -35,4 +39,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

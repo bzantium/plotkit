@@ -4,12 +4,16 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "journey"
+TITLE = "Journey bars"
+ALT = (
+    "Horizontal bars: throughput rises from 1,180 items/s at the baseline to 4,350 after four changes (3.7x)."
+)
 STEPS = [
-    ("Baseline: eager PyTorch on TPU", 1180, "gray"),
-    ("torch.compile, static shapes", 2410, "blue"),
-    ("bf16 params, fp32 master weights", 3020, "blue"),
-    ("Fused attention kernel", 3870, "blue"),
-    ("Per-chip batch 16 -> 32", 4350, "blue"),
+    ("Baseline", 1180, "gray"),
+    ("Change A: compile the step", 2410, "blue"),
+    ("Change B: lower precision", 3020, "blue"),
+    ("Change C: fused kernel", 3870, "blue"),
+    ("Change D: batch 16 -> 32", 4350, "blue"),
 ]
 
 
@@ -17,8 +21,8 @@ def make():
     t = pk.current()
     base, last = STEPS[0][1], STEPS[-1][1]
     fig, ax = pk.figure(
-        (8, 3.9), title=f"From {base:,} to {last:,} tokens/s per chip",
-        subtitle="Training throughput after each step, one v6e chip, 1B-parameter decoder, seq 2,048",
+        "blog", height=3.9, title=f"From {base:,} to {last:,} items/s in four changes",
+        subtitle="Throughput (items/s) after each change, applied in order, against the baseline",
         note=NOTE, left=2.75, right=0.3, bottom=0.15,
     )  # fmt: skip
     n = len(STEPS)
@@ -26,7 +30,7 @@ def make():
     ax.set_xlim(0, last * 1.22)
     pk.bare_axes(ax)
     ax.set_xticks([])
-    ax.set_yticks(range(n), [s for s, _, _ in STEPS], color=t.ink, fontsize=9.5)
+    ax.set_yticks(range(n), [s for s, _, _ in STEPS], color=t.ink, fontsize=pk.fs(9.5))
     h = pk.bar_width(ax, 22, "y")
     for i, (_, v, c) in enumerate(STEPS):
         pk.bar(ax, i, v, h, getattr(t, c), horizontal=True)
@@ -36,4 +40,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

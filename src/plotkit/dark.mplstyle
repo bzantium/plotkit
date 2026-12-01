@@ -1,0 +1,16 @@
+# plotkit dark: colors for the #12151d surface. Pair with plotkit.base.
+# Categorical order is fixed: indigo (story), orange (contrast), teal. Never cycle past three.
+
+axes.prop_cycle:        cycler('color', ['7c7ff5', 'd97a26', '1fae96'])
+figure.facecolor:       12151d
+savefig.facecolor:      12151d
+axes.facecolor:         12151d
+text.color:             ececf1
+axes.titlecolor:        ececf1
+axes.labelcolor:        b4b6c3
+xtick.color:            b4b6c3
+ytick.color:            b4b6c3
+axes.edgecolor:         313646
+grid.color:             232733
+scatter.edgecolors:     12151d
+image.cmap:             plotkit_seq_dark

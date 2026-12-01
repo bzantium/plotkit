@@ -9,10 +9,14 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "timeline"
+TITLE = "Trace timeline"
+ALT = (
+    "Trace timeline: compiled System A runs one program per training step, compiled System B three, and eager System B hundreds of small ones."
+)
 XMAX = 140  # ms shown
 
 
-def jax_jit():
+def one_program():
     """One fused train_step program per step."""
     progs, steps, x = [], [], 0.0
     while x + 38 < XMAX:
@@ -22,7 +26,7 @@ def jax_jit():
     return progs, steps
 
 
-def torch_compiled():
+def three_graphs():
     """Separate forward, backward and optimizer graphs, with host gaps between them."""
     progs, steps, x = [], [], 0.0
     while x + 44 < XMAX:
@@ -34,7 +38,7 @@ def torch_compiled():
     return progs, steps
 
 
-def torch_eager(seed=3):
+def per_op(seed=3):
     """Many small per-op programs with dispatch gaps."""
     rng = np.random.default_rng(seed)
     progs, steps, x = [], [], 0.0
@@ -52,13 +56,13 @@ def torch_eager(seed=3):
 def make():
     t = pk.current()
     rows = [
-        ("JAX jit", t.blue, *jax_jit()),
-        ("TorchTPU compiled", t.orange, *torch_compiled()),
-        ("TorchTPU eager", t.orange, *torch_eager()),
+        ("System A, compiled", t.blue, *one_program()),
+        ("System B, compiled", t.orange, *three_graphs()),
+        ("System B, eager", t.orange, *per_op()),
     ]
     fig, ax = pk.figure(
-        (9, 3.9), title="One program per step in JAX, hundreds in eager mode",
-        subtitle="XLA programs on one TPU v6e core over the first 140 ms of training (trace view)",
+        "wide", height=3.9, title="One program per step compiled, hundreds in eager mode",
+        subtitle="Device programs on one accelerator core over the first 140 ms of training (trace view)",
         note=NOTE + " fwd / bwd / opt: forward, backward and optimizer graphs.", left=1.6, right=1.15, top=1.3, bottom=0.6,
     )  # fmt: skip
     n = len(rows)
@@ -66,7 +70,7 @@ def make():
     ax.set_xlim(0, XMAX)
     pk.style_axes(ax, None, "Time (ms)", grid=None, yfmt=None)
     ax.set_yticks(range(n), [r[0] for r in rows])
-    ax.tick_params(axis="y", labelfontfamily=pk.SANS, labelcolor=t.ink, labelsize=9.5, pad=10)
+    ax.tick_params(axis="y", labelfontfamily=pk.SANS, labelcolor=t.ink, labelsize=pk.fs(9.5), pad=pk.fs(10))
     for i, (_, color, progs, steps) in enumerate(rows):
         pk.boundaries(ax, steps, [f"step {k + 1}" for k in range(len(steps))],
                       ymin=i - 0.42, ymax=i + 0.3)  # fmt: skip
@@ -76,12 +80,12 @@ def make():
                 pk.label_inside(ax, name, a, b, i, color, pad_px=4, size=7.5)
         step_ms = steps[1] - steps[0] if len(steps) > 1 else progs[-1][1]
         ax.annotate(f"{step_ms:.1f} ms/step", (1, i), xycoords=("axes fraction", "data"),
-                    xytext=(10, 0), textcoords="offset points", ha="left", va="center",
-                    fontsize=9, color=t.ink, fontfamily=pk.MONO)  # fmt: skip
-    pk.legend(ax, [("JAX program", t.blue), ("TorchTPU program", t.orange)],
+                    xytext=(pk.fs(10), 0), textcoords="offset points", ha="left", va="center",
+                    fontsize=pk.fs(9), color=t.ink, fontfamily=pk.MONO)  # fmt: skip
+    pk.legend(ax, [("System A program", t.blue), ("System B program", t.orange)],
               loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2, fontsize=9)  # fmt: skip
     return fig
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

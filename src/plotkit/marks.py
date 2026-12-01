@@ -11,6 +11,7 @@ before drawing bars or spans. Linear axes only.
 from __future__ import annotations
 
 import re
+import warnings
 from collections.abc import Callable, Sequence
 
 import matplotlib.pyplot as plt
@@ -20,6 +21,7 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import PathPatch, Rectangle
 from matplotlib.path import Path
+from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter
 
 from .theme import (
@@ -37,6 +39,23 @@ TITLE_TOP = 0.11
 SUB_GAP = 0.34
 SUB_LINE = 0.2
 FOOT_BOTTOM = 0.08
+
+def S() -> float:
+    """The active context's scale (1 for "paper", 1.5 for "talk")."""
+    return current().scale
+
+
+def fs(points: float) -> float:
+    """A paper-context size in points (font size, offset, line width), scaled for the context.
+
+    Use it for raw matplotlib calls in figure code (``fontsize=pk.fs(9)``); plotkit's own functions
+    already scale what they are given.
+    """
+    return points * S()
+
+
+pt = fs  # alias for line widths and offsets
+
 
 _UNITS = re.compile(r"(?<![A-Za-z])(ms|us|µs|ns|s|K|M|B|GB|MB|TB|x|×)(?![A-Za-z])")
 _NUM_CHARS = set("0123456789 ,.+-\u2212~%()/–")
@@ -56,8 +75,8 @@ def is_numeric(text: str) -> bool:
 def header_height(subtitle: str | None) -> float:
     """Inches the header occupies from the top edge (title + subtitle lines)."""
     if not subtitle:
-        return TITLE_TOP + 0.30
-    return TITLE_TOP + SUB_GAP + SUB_LINE * (subtitle.count("\n") + 1)
+        return (TITLE_TOP + 0.30) * S()
+    return (TITLE_TOP + SUB_GAP + SUB_LINE * (subtitle.count("\n") + 1)) * S()
 
 
 def header(fig, title: str, subtitle: str | None = None) -> None:
@@ -65,13 +84,13 @@ def header(fig, title: str, subtitle: str | None = None) -> None:
     t = current()
     h = fig.get_figheight()
     fig.text(
-        0.012, 1 - TITLE_TOP / h, title, ha="left", va="top",
-        fontsize=TITLE_SIZE, weight=TITLE_WEIGHT, color=t.ink,
+        0.012, 1 - TITLE_TOP * S() / h, title, ha="left", va="top",
+        fontsize=fs(TITLE_SIZE), weight=TITLE_WEIGHT, color=t.ink,
     )  # fmt: skip
     if subtitle:
         fig.text(
-            0.012, 1 - (TITLE_TOP + SUB_GAP) / h, subtitle, ha="left", va="top",
-            fontsize=SUB_SIZE, color=t.ink2, linespacing=1.2,
+            0.012, 1 - (TITLE_TOP + SUB_GAP) * S() / h, subtitle, ha="left", va="top",
+            fontsize=fs(SUB_SIZE), color=t.ink2, linespacing=1.2,
         )  # fmt: skip
 
 
@@ -79,9 +98,24 @@ def footer(fig, note: str) -> None:
     """A 7.5pt note (source, method, caveat) at the bottom-left."""
     t = current()
     fig.text(
-        0.012, FOOT_BOTTOM / fig.get_figheight(), note, ha="left", va="bottom",
-        fontsize=FOOT_SIZE, color=t.ink2, alpha=0.85,
+        0.012, FOOT_BOTTOM * S() / fig.get_figheight(), note, ha="left", va="bottom",
+        fontsize=fs(FOOT_SIZE), color=t.ink2, alpha=0.85,
     )  # fmt: skip
+
+
+TALK_MIN_WIDTH = 12.0  # inches: a scaled-up context needs a scaled-up canvas ("slide")
+
+
+def _check_context_width(width: float) -> None:
+    k = S()
+    if k > 1 and width < TALK_MIN_WIDTH:
+        warnings.warn(
+            f"context scale {k:g} on a {width:g}in-wide figure: text and margins grow {k:g}x but "
+            f"the canvas does not, so labels may collide. Use size='slide' (or >= "
+            f"{TALK_MIN_WIDTH:g}in) with context='talk'.",
+            UserWarning,
+            stacklevel=3,
+        )
 
 
 def new_figure(figsize: tuple[float, float]) -> Figure:
@@ -91,9 +125,57 @@ def new_figure(figsize: tuple[float, float]) -> Figure:
     return fig
 
 
+# Named output sizes, in inches at the figure's 100 dpi. PNGs are saved at 200 dpi, so "blog" is
+# always 1,600 px wide: figures from different posts line up in the same content column.
+SIZES: dict[str, tuple[float, float]] = {
+    "blog": (8.0, 4.6),  # 1600 x 920 px: the default content-width chart
+    "wide": (9.0, 4.6),  # 1800 x 920 px: timelines, diagrams, many categories
+    "banner": (9.0, 2.6),  # 1800 x 520 px: README banners, one-row small multiples
+    "diagram": (9.0, 3.4),  # 1800 x 680 px: box / tile diagrams on pk.canvas (its default)
+    "narrow": (6.4, 4.8),  # 1280 x 960 px: slope charts, two-column layouts
+    "square": (6.4, 6.4),  # 1280 x 1280 px: social cards, matrices
+    "slide": (12.0, 6.75),  # 2400 x 1350 px, 16:9: use with context="talk" (1.5x the blog)
+}
+
+
+def resolve_size(
+    size: str | tuple[float, float] = "blog", height: float | None = None
+) -> tuple[float, float]:
+    """``(width, height)`` in inches from a preset name or a tuple; ``height`` overrides only the
+    height, so the width (what lines figures up) stays fixed."""
+    if isinstance(size, str):
+        try:
+            w, h = SIZES[size]
+        except KeyError:
+            raise ValueError(f"unknown size {size!r}; expected one of {sorted(SIZES)}") from None
+    else:
+        w, h = size
+    return (float(w), float(height if height is not None else h))
+
+
+def size_px(size: str | tuple[float, float] = "blog", height: float | None = None, dpi: int = 200):
+    """Pixel size of a saved PNG for a preset (default 2x DPI)."""
+    w, h = resolve_size(size, height)
+    return round(w * dpi), round(h * dpi)
+
+
+def _deprecated_figsize(size, figsize):
+    if figsize is None:
+        return size
+    warnings.warn(
+        "figsize= was renamed size= in plotkit 0.2 (it also takes a preset name such as "
+        "'blog'); figsize= will be removed in 0.3",
+        DeprecationWarning,
+        stacklevel=3,
+    )
+    return figsize
+
+
 def figure(
-    figsize: tuple[float, float] = (8, 4.6),
+    size: str | tuple[float, float] = "blog",
     *,
+    figsize: tuple[float, float] | None = None,
+    height: float | None = None,
     title: str,
     subtitle: str | None = None,
     note: str | None = None,
@@ -109,14 +191,19 @@ def figure(
 ):
     """Figure + axes with header/footer and margins in inches.
 
+    ``size`` is a preset from ``SIZES`` ("blog", "wide", "banner", "narrow", "square") or a
+    ``(width, height)`` tuple in inches; ``height`` overrides the preset's height only.
     ``top`` defaults to the header height plus 0.35in (room for a panel title or legend).
     Returns ``(fig, ax)`` for one panel, ``(fig, axes)`` otherwise.
     """
-    w, h = figsize
+    w, h = figsize = resolve_size(_deprecated_figsize(size, figsize), height)
+    _check_context_width(w)
     fig = new_figure(figsize)
     axes = fig.subplots(nrows, ncols, squeeze=False, **subplot_kw)
-    top_in = header_height(subtitle) + 0.35 if top is None else top
-    bottom_in = bottom + (0.22 if note else 0)
+    k = S()  # margins are paper-context inches; a talk figure scales them with its text
+    left, right, bottom = left * k, right * k, bottom * k
+    top_in = header_height(subtitle) + 0.35 * k if top is None else top * k
+    bottom_in = bottom + (0.22 * k if note else 0)
     fig.subplots_adjust(
         left=left / w, right=1 - right / w, top=1 - top_in / h, bottom=bottom_in / h,
         wspace=wspace, hspace=hspace,
@@ -130,13 +217,20 @@ def figure(
 
 
 def canvas(
-    figsize: tuple[float, float] = (9, 3.4), *, title: str, subtitle: str | None = None,
-    bottom: float = 0.2,
+    size: str | tuple[float, float] = "diagram", *, height: float | None = None, title: str,
+    subtitle: str | None = None, bottom: float = 0.2,
+    figsize: tuple[float, float] | None = None,
 ):  # fmt: skip
-    """An axis-free 100 x 10 drawing area under a header, for box / tile diagrams."""
-    w, h = figsize
+    """An axis-free 100 x 10 drawing area under a header, for box / tile diagrams.
+
+    ``size`` is a preset (default "diagram", 9 x 3.4in) or a tuple; ``height`` overrides only
+    the height, as in ``figure``.
+    """
+    w, h = figsize = resolve_size(_deprecated_figsize(size, figsize), height)
+    _check_context_width(w)
     fig = new_figure(figsize)
-    top = header_height(subtitle) + 0.2
+    top = header_height(subtitle) + 0.2 * S()
+    bottom = bottom * S()
     ax = fig.add_axes([0.012, bottom / h, 0.976, 1 - (top + bottom) / h])
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 10)
@@ -167,14 +261,15 @@ def style_axes(
         ax.spines[side].set_visible(False)
     ax.spines["bottom"].set_visible(baseline)
     ax.spines["bottom"].set_color(t.axis)
-    ax.tick_params(axis="both", length=0, pad=6, labelfontfamily=MONO)
+    ax.tick_params(axis="both", length=0, pad=fs(6), labelfontfamily=MONO)
+    ax.grid(False)
     if grid:
-        ax.grid(axis=grid, color=t.grid, linewidth=1, linestyle="-")
+        ax.grid(axis=grid, color=t.grid, linewidth=fs(1), linestyle="-")
     ax.set_axisbelow(True)
     if ylabel:
-        ax.set_ylabel(ylabel, color=t.ink2, labelpad=8)
+        ax.set_ylabel(ylabel, color=t.ink2, labelpad=fs(8))
     if xlabel:
-        ax.set_xlabel(xlabel, color=t.ink2, labelpad=6)
+        ax.set_xlabel(xlabel, color=t.ink2, labelpad=fs(6))
     if yfmt is not None:
         ax.yaxis.set_major_formatter(FuncFormatter(_fmt(yfmt)))
     if xfmt is not None:
@@ -185,7 +280,8 @@ def bare_axes(ax) -> None:
     """Remove every spine and tick (for bar lists and timelines that label rows directly)."""
     for side in ("top", "right", "left", "bottom"):
         ax.spines[side].set_visible(False)
-    ax.tick_params(length=0, pad=8)
+    ax.grid(False)
+    ax.tick_params(length=0, pad=fs(8))
 
 
 def category_axis(ax, labels: Sequence, label: str | None = None, axis: str = "x") -> None:
@@ -196,34 +292,39 @@ def category_axis(ax, labels: Sequence, label: str | None = None, axis: str = "x
         ax.set_xticks(range(n), [str(v) for v in labels])
         ax.set_xlim(-0.5, n - 0.5)
         if label:
-            ax.set_xlabel(label, color=t.ink2, labelpad=6)
+            ax.set_xlabel(label, color=t.ink2, labelpad=fs(6))
     else:
         ax.set_yticks(range(n), [str(v) for v in labels])
         ax.set_ylim(n - 0.5, -0.5)
         if label:
-            ax.set_ylabel(label, color=t.ink2, labelpad=8)
+            ax.set_ylabel(label, color=t.ink2, labelpad=fs(8))
 
 
 def panel_title(ax, text: str) -> None:
     """A quiet left-aligned panel title for small multiples."""
-    ax.set_title(text, color=current().ink2, fontsize=10, weight="normal")
+    ax.set_title(text, color=current().ink2, fontsize=fs(10), weight="normal")
 
 
-def legend(ax, entries: Sequence[tuple[str, str]], kind: str = "square", **kw):
+def legend(ax, entries: Sequence[tuple], kind: str = "square", **kw):
     """Legend from ``(label, color)`` pairs. ``kind``: square (bars/fills), line, or dot.
 
-    Text stays in ink; the swatch carries identity.
+    An entry may carry a third item, a dict of Line2D overrides (e.g. ``{"alpha": 0.55}``).
+    Text stays in ink; the swatch carries identity. A numeric ``fontsize`` is context-scaled.
     """
     handles = []
-    for lab, color in entries:
+    for entry in entries:
+        lab, color, extra = (*entry, {})[:3]
         if kind == "line":
-            h = Line2D([], [], color=color, lw=2, solid_capstyle="round", label=lab)
+            props = dict(color=color, lw=fs(2), solid_capstyle="round")
         elif kind == "dot":
-            h = Line2D([], [], marker="o", ls="", color=color, markersize=8, label=lab,
-                       markeredgecolor=current().bg, markeredgewidth=1.5)  # fmt: skip
+            props = dict(marker="o", ls="", color=color, markersize=fs(8),
+                         markeredgecolor=current().bg, markeredgewidth=fs(1.5))  # fmt: skip
         else:
-            h = Line2D([], [], marker="s", ls="", color=color, markersize=8, label=lab)
-        handles.append(h)
+            props = dict(marker="s", ls="", color=color, markersize=fs(8),
+                         markeredgewidth=fs(1))  # fmt: skip
+        handles.append(Line2D([], [], label=lab, **{**props, **extra}))
+    if isinstance(kw.get("fontsize"), (int, float)):
+        kw["fontsize"] = fs(kw["fontsize"])
     kw.setdefault("handletextpad", 0.4 if kind != "line" else 0.6)
     kw.setdefault("handlelength", 1.4 if kind == "line" else 1.0)
     return ax.legend(handles=handles, **kw)
@@ -238,18 +339,35 @@ def value_label(
     if is_numeric(text):
         kw.setdefault("fontfamily", MONO)
     return ax.annotate(
-        text, xy, xytext=(dx, dy), textcoords="offset points", ha=ha, va=va,
-        fontsize=size, color=color or current().ink, weight=weight, **kw,
+        text, xy, xytext=(fs(dx), fs(dy)), textcoords="offset points", ha=ha, va=va,
+        fontsize=fs(size), color=color or current().ink, weight=weight, **kw,
     )  # fmt: skip
 
 
-def save(fig, path, dpi: int = 200) -> str:
-    """Write a PNG at 2x and close the figure."""
+SVG_RC = {
+    "svg.hashsalt": "plotkit",  # fixed ids for clip paths and glyphs: same input, same bytes
+    "svg.fonttype": "path",  # readers will not have Geist installed: outline the glyphs
+}
+
+
+def save(fig, path, dpi: int = 200, *, svg: bool = False) -> str:
+    """Write a PNG at 2x (and, with ``svg=True``, a deterministic SVG next to it); close the figure.
+
+    The SVG has text converted to paths, fixed element ids and no date metadata, so re-rendering
+    unchanged figures gives byte-identical files (clean diffs in a repo).
+    """
     import pathlib
+
+    import matplotlib
 
     path = pathlib.Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    finalize(fig)
     fig.savefig(path, dpi=dpi, facecolor=current().bg)
+    if svg:
+        with matplotlib.rc_context(SVG_RC):
+            fig.savefig(path.with_suffix(".svg"), format="svg", facecolor=current().bg,
+                        metadata={"Date": None})  # fmt: skip
     if plt.fignum_exists(fig.number if hasattr(fig, "number") else -1):
         plt.close(fig)
     return str(path)
@@ -289,11 +407,11 @@ def label_inside(
     else:
         xy = (pos, (start + end) / 2)
     kw = {"fontfamily": MONO} if is_numeric(text) else {}
-    tt = ax.text(*xy, text, ha=ha if horizontal else "center", va="center", fontsize=size,
+    tt = ax.text(*xy, text, ha=ha if horizontal else "center", va="center", fontsize=fs(size),
                  color=text_on(fill), zorder=10, **kw)  # fmt: skip
     bb = tt.get_window_extent(ax.figure.canvas.get_renderer())
-    room = abs(end - start) / px(ax, 1, "x" if horizontal else "y")
-    need = (bb.width if horizontal else bb.height) + 2 * pad_px
+    room = abs(end - start) / _raw_px(ax, 1, "x" if horizontal else "y")
+    need = (bb.width if horizontal else bb.height) + 2 * pad_px * S()
     if need > room:
         tt.remove()
         return False
@@ -301,15 +419,19 @@ def label_inside(
 
 
 # ---------------------------------------------------------------- pixel helpers
-def px(ax, n: float, axis: str = "x") -> float:
-    """Length in data units of ``n`` 1x pixels along an axis."""
+def _raw_px(ax, n: float, axis: str = "x") -> float:
     inv = ax.transData.inverted()
     (x0, y0), (x1, y1) = inv.transform([(0, 0), (n, n)])
     return abs(x1 - x0) if axis == "x" else abs(y1 - y0)
 
 
+def px(ax, n: float, axis: str = "x") -> float:
+    """Length in data units of ``n`` paper-context 1x pixels along an axis (context-scaled)."""
+    return _raw_px(ax, n * S(), axis)
+
+
 def _px_scale(ax) -> tuple[float, float]:
-    return px(ax, 1, "x"), px(ax, 1, "y")
+    return _raw_px(ax, 1, "x"), _raw_px(ax, 1, "y")
 
 
 _K = 0.5523  # cubic Bezier quarter-circle constant
@@ -352,7 +474,7 @@ def _rounded(ax, x0, y0, w, h, color, end: str | None, radius_px: float, z: floa
     if w <= 0 or h <= 0:
         return
     sx, sy = _px_scale(ax)
-    r_px = min(radius_px, (w / sx) / 2, (h / sy) / 2)
+    r_px = min(radius_px * S(), (w / sx) / 2, (h / sy) / 2)
     corners = set(_CORNERS[end].split()) if end and r_px > 0.2 else set()
     path = _round_rect_path(x0, y0, w, h, r_px * sx, r_px * sy, corners)
     ax.add_patch(PathPatch(path, facecolor=color, edgecolor="none", lw=0, zorder=z, **kw))
@@ -419,24 +541,145 @@ def line(
 ):  # fmt: skip
     """2px line with 8pt markers ringed in the surface color, and an optional end label."""
     t = current()
-    pts = [(x, y) for x, y in zip(xs, ys) if y is not None]
+    pts = [(x, y) for x, y in zip(xs, ys) if _finite(x) and _finite(y)]  # None, NaN, inf: gaps
     if not pts:
         return
     px_, py_ = zip(*pts)
-    ax.plot(px_, py_, color=color, lw=2, solid_capstyle="round", solid_joinstyle="round",
+    ax.plot(px_, py_, color=color, lw=fs(2), solid_capstyle="round", solid_joinstyle="round",
             zorder=z, label=label)  # fmt: skip
     if markers:
-        ax.scatter(px_, py_, s=64, color=color, edgecolor=t.bg, linewidth=2, zorder=z + 1,
-                   clip_on=False)  # fmt: skip
+        ax.scatter(px_, py_, s=fs(8) ** 2, color=color, edgecolor=t.bg, linewidth=fs(2),
+                   zorder=z + 1, clip_on=False)  # fmt: skip
     if end_label:
-        value_label(ax, end_label, (px_[-1], py_[-1]), end_dx, end_dy, ha="left", va="center",
-                    size=TEXT_SIZE)  # fmt: skip
+        end_label_at(ax, end_label, (px_[-1], py_[-1]), end_dx, end_dy)
 
 
-def dot(ax, x: float, y: float, color: str, *, size: float = 64, z: float = 5):
-    """A single 8pt ringed marker."""
-    ax.scatter([x], [y], s=size, color=color, edgecolor=current().bg, linewidth=2, zorder=z,
-               clip_on=False)  # fmt: skip
+def _finite(v) -> bool:
+    try:
+        return v is not None and bool(np.isfinite(float(v)))
+    except (TypeError, ValueError):
+        return False
+
+
+def end_label_at(ax, text: str, xy: tuple[float, float], dx: float = 10, dy: float = 0):
+    """A line-end label in ink. ``spread_labels`` (run by ``save``) keeps neighbors apart.
+
+    Each label gets a hairline leader that is shown only if the label had to move. Returns the
+    annotation, or None (nothing drawn) when ``xy`` is not finite.
+    """
+    if not (_finite(xy[0]) and _finite(xy[1])):
+        return None
+    t = current()
+    ann = value_label(
+        ax, text, xy, dx, dy, ha="left", va="center", size=TEXT_SIZE,
+        arrowprops=dict(arrowstyle="-", color=t.gray, lw=fs(0.75), shrinkA=fs(1), shrinkB=fs(6)),
+    )  # fmt: skip
+    ann.arrow_patch.set_visible(False)
+    ann._plotkit_end = (fs(dx), fs(dy))  # points, as placed
+    return ann
+
+
+def _isotonic(r: list[float]) -> list[float]:
+    """Pool-adjacent-violators: the nondecreasing sequence closest to ``r`` in least squares."""
+    blocks: list[list[float]] = []  # [mean, weight]
+    for v in r:
+        blocks.append([v, 1.0])
+        while len(blocks) > 1 and blocks[-2][0] > blocks[-1][0]:
+            (m1, w1), (m2, w2) = blocks[-2], blocks[-1]
+            blocks[-2:] = [[(m1 * w1 + m2 * w2) / (w1 + w2), w1 + w2]]
+    out: list[float] = []
+    for m, w in blocks:
+        out += [m] * int(w)
+    return out
+
+
+def spread_positions(targets: Sequence[float], gap: float) -> list[float]:
+    """Positions closest to ``targets`` (least squares) with neighbors at least ``gap`` apart.
+
+    Exact solution of the min-distance problem matplotx's ``line_labels`` solves: sort, subtract
+    ``i * gap``, take the isotonic regression, add ``i * gap`` back. Returned in input order.
+    """
+    order = sorted(range(len(targets)), key=lambda i: targets[i])
+    r = [targets[i] - k * gap for k, i in enumerate(order)]
+    q = _isotonic(r)
+    out = [0.0] * len(targets)
+    for k, i in enumerate(order):
+        out[i] = q[k] + k * gap
+    return out
+
+
+def _x_groups(ax, anns, to_pt: float, col_gap: float) -> list[list]:
+    """Group labels into columns: sort by anchor x and split where neighbors are more than
+    ``col_gap`` points apart (so labels 0.02 data units apart always share a column)."""
+    pts = []
+    for a in anns:
+        x_px, y_px = ax.transData.transform(a.xy)
+        pts.append((x_px * to_pt, a, y_px * to_pt))
+    pts.sort(key=lambda p: p[0])
+    groups: list[list] = []
+    last_x = None
+    for x, a, y in pts:
+        if last_x is None or x - last_x > col_gap:
+            groups.append([])
+        groups[-1].append((a, y))
+        last_x = x
+    return groups
+
+
+def spread_labels(
+    fig, *, gap: float | None = None, leader_min: float = 2.0, col_gap: float = 24.0
+) -> None:
+    """Nudge line-end labels apart so neighbors are at least one text height apart.
+
+    Works per axes on labels made by ``line(..., end_label=)`` / ``end_label_at``. Labels form a
+    column when their anchors are within ``col_gap`` points of the previous one along x.
+    ``gap`` is in points (default: the tallest rendered label box). Labels that moved more
+    than ``leader_min`` points get their leader. Idempotent; ``save`` calls it.
+    """
+    for ax in fig.axes:
+        anns = [a for a in ax.texts if hasattr(a, "_plotkit_end")]
+        anns = [a for a in anns if np.isfinite(ax.transData.transform(a.xy)).all()]
+        if len(anns) < 2:
+            continue
+        to_pt = 72 / fig.dpi
+        for group in _x_groups(ax, anns, to_pt, col_gap):
+            if len(group) < 2:
+                continue
+            if gap is None:
+                r = fig.canvas.get_renderer()
+                g = max(Text.get_window_extent(a, r).height for a, _ in group) * to_pt
+            else:
+                g = gap
+            targets = [y + a._plotkit_end[1] for a, y in group]
+            placed = spread_positions(targets, g)
+            for (a, y), p_ in zip(group, placed):
+                dx, dy0 = a._plotkit_end
+                a.xyann = (dx, p_ - y)
+                a.arrow_patch.set_visible(abs(p_ - y - dy0) > leader_min)
+
+
+def finalize(fig):
+    """Layout-dependent passes to run once a figure is complete (``save`` does this)."""
+    spread_labels(fig)
+    return fig
+
+
+def dot(ax, x: float, y: float, color: str, *, size: float = 8, z: float = 5):
+    """A single ringed marker ``size`` points across (default 8).
+
+    In 0.1, ``size`` was the scatter area (default 64); values above 24 are still read that way,
+    with a DeprecationWarning.
+    """
+    if size > 24:
+        warnings.warn(
+            "dot(size=) is now the marker diameter in points (default 8), not the scatter area; "
+            f"reading {size:g} as an area ({size ** 0.5:g}pt). This fallback goes away in 0.3",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        size = size**0.5
+    ax.scatter([x], [y], s=fs(size) ** 2, color=color, edgecolor=current().bg, linewidth=fs(2),
+               zorder=z, clip_on=False)  # fmt: skip
 
 
 def band(ax, xs, lo, hi, color: str, *, alpha: float = 0.14, z: float = 2):
@@ -492,17 +735,17 @@ def boundaries(
     t = current()
     for i, x in enumerate(xs):
         if ymin is None:
-            ax.axvline(x, color=t.axis, lw=1, zorder=1)
+            ax.axvline(x, color=t.axis, lw=fs(1), zorder=1)
             anchor, coords = (x, 1), ("data", "axes fraction")
         else:
-            ax.vlines(x, ymin, ymax, color=t.axis, lw=1, zorder=1)
+            ax.vlines(x, ymin, ymax, color=t.axis, lw=fs(1), zorder=1)
             anchor, coords = (x, ymin), "data"
         if labels and i < len(labels) and labels[i]:
             up = ymin is None or ax.yaxis_inverted()
             ax.annotate(
-                labels[i], anchor, xycoords=coords, xytext=(3, 2 if up else -2),
+                labels[i], anchor, xycoords=coords, xytext=(fs(3), fs(2) if up else -fs(2)),
                 textcoords="offset points", ha="left", va="bottom" if up else "top",
-                fontsize=7.5, color=t.ink2,
+                fontsize=fs(7.5), color=t.ink2,
             )  # fmt: skip
 
 
@@ -511,7 +754,7 @@ def tile(ax, x, y, w, h, color, *, alpha: float = 1.0, hatch: str | None = None,
     ax.add_patch(
         Rectangle(
             (x, y), w, h, facecolor="none" if hatch else color, alpha=alpha,
-            edgecolor=color if hatch else "none", hatch=hatch, lw=1 if hatch else 0, zorder=z,
+            edgecolor=color if hatch else "none", hatch=hatch, lw=fs(1) if hatch else 0, zorder=z,
         )
     )  # fmt: skip
 
@@ -529,21 +772,22 @@ def heatmap(
     data = np.asarray(data, dtype=float)
     cmap = cmap or t.seq_cmap()
     m = ax.pcolormesh(
-        data, cmap=cmap, vmin=vmin, vmax=vmax, edgecolors=t.bg, linewidth=gap_px * 0.72,
+        data, cmap=cmap, vmin=vmin, vmax=vmax, edgecolors=t.bg, linewidth=fs(gap_px * 0.72),
     )  # fmt: skip
     ax.set_xticks(np.arange(data.shape[1]) + 0.5, [str(v) for v in xlabels])
     ax.set_yticks(np.arange(data.shape[0]) + 0.5, [str(v) for v in ylabels])
     ax.set_xlim(0, data.shape[1])
     ax.set_ylim(data.shape[0], 0)
+    ax.grid(False)
     for side in ("top", "right", "left", "bottom"):
         ax.spines[side].set_visible(False)
-    ax.tick_params(length=0, pad=6, labelfontfamily=MONO)
+    ax.tick_params(length=0, pad=fs(6), labelfontfamily=MONO)
     if fmt:
         from matplotlib.colors import to_hex
 
         for (i, j), v in np.ndenumerate(data):
             ax.text(
-                j + 0.5, i + 0.5, fmt.format(v), ha="center", va="center", fontsize=8,
+                j + 0.5, i + 0.5, fmt.format(v), ha="center", va="center", fontsize=fs(8),
                 fontfamily=MONO, color=text_on(to_hex(cmap(m.norm(v)))),
             )  # fmt: skip
     return m
@@ -556,8 +800,39 @@ def colorbar(fig, mappable, ax, label: str | None = None, *, fmt: str = "{:,.0f}
     kw.setdefault("pad", 0.03)
     cb = fig.colorbar(mappable, ax=ax, **kw)
     cb.outline.set_visible(False)
-    cb.ax.tick_params(length=0, pad=4, labelfontfamily=MONO, colors=t.ink2)
+    cb.ax.tick_params(length=0, pad=fs(4), labelfontfamily=MONO, colors=t.ink2)
     cb.ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: fmt.format(v)))
     if label:
-        cb.set_label(label, color=t.ink2, labelpad=8)
+        cb.set_label(label, color=t.ink2, labelpad=fs(8))
     return cb
+
+
+def callouts(
+    ax, points: Sequence[tuple[float, float, str]], *, avoid=None, size: float = 8.5,
+    **adjust_kw,
+):  # fmt: skip
+    """Label scattered marks (scatter points, dot/range medians) without overlaps.
+
+    Places each ``(x, y, text)`` label in ink next to its point, then lets adjustText move the
+    labels off each other and off ``avoid`` (an ``(xs, ys)`` pair: the other marks), with thin
+    gray leaders where a label had to travel. Optional dependency:
+    ``pip install "plotkit[callouts]"``. For line ends use ``line(..., end_label=)`` instead
+    (deterministic, no extra dependency). Returns the text artists.
+    """
+    try:
+        from adjustText import adjust_text
+    except ImportError as e:  # pragma: no cover - exercised only without the extra
+        raise ImportError('pk.callouts needs adjustText: pip install "plotkit[callouts]"') from e
+    t = current()
+    texts = []
+    for x, y, s in points:
+        kw = {"fontfamily": MONO} if is_numeric(s) else {}
+        texts.append(ax.text(x, y, s, fontsize=fs(size), color=t.ink, zorder=10, ha="left",
+                             va="bottom", **kw))  # fmt: skip
+    tx, ty = [p[0] for p in points], [p[1] for p in points]
+    ox, oy = (list(avoid[0]), list(avoid[1])) if avoid is not None else ([], [])
+    adjust_kw.setdefault("arrowprops", dict(arrowstyle="-", color=t.gray, lw=fs(0.75)))
+    adjust_kw.setdefault("expand", (1.3, 1.6))
+    adjust_kw.setdefault("min_arrow_len", fs(8))
+    adjust_text(texts, ax=ax, target_x=tx, target_y=ty, x=tx + ox, y=ty + oy, **adjust_kw)
+    return texts

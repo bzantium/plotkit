@@ -1,0 +1,16 @@
+# plotkit light: colors for the white surface. Pair with plotkit.base.
+# Categorical order is fixed: indigo (story), orange (contrast), teal. Never cycle past three.
+
+axes.prop_cycle:        cycler('color', ['4f46e5', 'e8731c', '0f9d8a'])
+figure.facecolor:       ffffff
+savefig.facecolor:      ffffff
+axes.facecolor:         ffffff
+text.color:             16161d
+axes.titlecolor:        16161d
+axes.labelcolor:        4a4a57
+xtick.color:            4a4a57
+ytick.color:            4a4a57
+axes.edgecolor:         d4d4dc
+grid.color:             ececf1
+scatter.edgecolors:     ffffff
+image.cmap:             plotkit_seq_light

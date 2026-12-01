@@ -4,20 +4,24 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "slope"
+TITLE = "Slope chart"
+ALT = (
+    "Slope chart: Workload A's utilization rises from 22% to 41%, the largest gain of five workloads."
+)
 ROWS = [  # (name, before MFU %, after MFU %, role)
-    ("MoE 16B", 22, 41, "blue"),
-    ("Llama 8B", 38, 52, "gray"),
-    ("Gemma 2B", 31, 35, "gray"),
-    ("ViT-L", 45, 47, "gray"),
-    ("T5 3B", 27, 30, "gray"),
+    ("Workload A", 22, 41, "blue"),
+    ("Workload B", 38, 52, "gray"),
+    ("Workload C", 31, 35, "gray"),
+    ("Workload D", 45, 47, "gray"),
+    ("Workload E", 27, 30, "gray"),
 ]
 
 
 def make():
     t = pk.current()
     fig, ax = pk.figure(
-        (6.4, 4.8), title="The MoE model gained the most",
-        subtitle="Model FLOPs utilization (%) on v6e-8,\nbefore and after the sharding rewrite",
+        "narrow", title="Workload A gained the most",
+        subtitle="Hardware utilization (%) of five workloads,\nbefore and after the change",
         note=NOTE, left=0.75, right=1.55, bottom=0.35, top=1.2,
     )  # fmt: skip
     pk.style_axes(ax, grid=None, yfmt=None, baseline=False)
@@ -25,7 +29,7 @@ def make():
     ax.set_xlim(-0.02, 1.02)
     ax.set_ylim(18, 56)
     ax.set_xticks([0, 1], ["Before", "After"])
-    ax.tick_params(axis="x", labelfontfamily=pk.SANS, labelcolor=t.ink2, labelsize=9.5)
+    ax.tick_params(axis="x", labelfontfamily=pk.SANS, labelcolor=t.ink2, labelsize=pk.fs(9.5))
     ax.xaxis.set_ticks_position("top")
     for name, a, b, role in sorted(ROWS, key=lambda r: r[3] == "blue"):
         c = getattr(t, role)
@@ -39,4 +43,4 @@ def make():
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)

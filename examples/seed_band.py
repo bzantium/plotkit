@@ -6,6 +6,10 @@ import plotkit as pk
 from _common import NOTE, main
 
 NAME = "seed_band"
+TITLE = "Seed band"
+ALT = (
+    "Loss curves over 5 seeds: Config B ends lower (2.90 vs 3.33) with a narrower min-max band than Config A."
+)
 STEPS = np.arange(200, 2001, 20)
 
 
@@ -24,7 +28,7 @@ def runs(final, k, spread, seed, n=5):
 def make():
     t = pk.current()
     fig, ax = pk.figure(
-        (8, 4.6), title="Warmup 2,000 converges lower, with less spread",
+        "blog", title="Config B converges lower, with less spread",
         subtitle="Training loss from step 200, mean of 5 seeds (line) and min-max across seeds (band)",
         note=NOTE, right=0.8,
     )  # fmt: skip
@@ -32,19 +36,18 @@ def make():
     ax.set_xlim(200, 2000)
     ax.set_ylim(2.5, 6.5)
     cfgs = [
-        ("Warmup 500", t.orange, runs(3.32, 330, 0.09, 1)),
-        ("Warmup 2,000", t.blue, runs(2.86, 380, 0.035, 2)),
+        ("Config A", t.orange, runs(3.32, 330, 0.09, 1)),
+        ("Config B", t.blue, runs(2.86, 380, 0.035, 2)),
     ]
     for lab, c, r in cfgs:
         lo, hi, mean = r.min(0), r.max(0), r.mean(0)
         pk.band(ax, STEPS, lo, hi, c)
         pk.line(ax, STEPS, mean, c, lab, markers=False)
         pk.dot(ax, STEPS[-1], mean[-1], c)
-        pk.value_label(ax, f"{mean[-1]:.2f}", (STEPS[-1], mean[-1]), 10, 0, ha="left",
-                       va="center", size=9.5)  # fmt: skip
+        pk.end_label_at(ax, f"{mean[-1]:.2f}", (STEPS[-1], mean[-1]))
     pk.legend(ax, [(lab, c) for lab, c, _ in cfgs][::-1], kind="line", loc="upper right")
     return fig
 
 
 if __name__ == "__main__":
-    main(make, NAME)
+    main(make, NAME, ALT)
