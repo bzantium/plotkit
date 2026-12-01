@@ -528,7 +528,7 @@ def end_label_at(ax, text: str, xy: tuple[float, float], dx: float = 10, dy: flo
     t = current()
     ann = value_label(
         ax, text, xy, dx, dy, ha="left", va="center", size=TEXT_SIZE,
-        arrowprops=dict(arrowstyle="-", color=t.axis, lw=fs(0.75), shrinkA=fs(1), shrinkB=fs(6)),
+        arrowprops=dict(arrowstyle="-", color=t.gray, lw=fs(0.75), shrinkA=fs(1), shrinkB=fs(6)),
     )  # fmt: skip
     ann.arrow_patch.set_visible(False)
     ann._plotkit_end = (fs(dx), fs(dy))  # points, as placed

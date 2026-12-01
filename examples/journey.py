@@ -5,13 +5,15 @@ from _common import NOTE, main
 
 NAME = "journey"
 TITLE = "Journey bars"
-ALT = "Horizontal bars: tokens/s per chip rises from 1,180 at the baseline to 4,350 after four optimization steps (3.7x)."
+ALT = (
+    "Horizontal bars: throughput rises from 1,180 items/s at the baseline to 4,350 after four changes (3.7x)."
+)
 STEPS = [
-    ("Baseline: eager PyTorch on TPU", 1180, "gray"),
-    ("torch.compile, static shapes", 2410, "blue"),
-    ("bf16 params, fp32 master weights", 3020, "blue"),
-    ("Fused attention kernel", 3870, "blue"),
-    ("Per-chip batch 16 -> 32", 4350, "blue"),
+    ("Baseline", 1180, "gray"),
+    ("Change A: compile the step", 2410, "blue"),
+    ("Change B: lower precision", 3020, "blue"),
+    ("Change C: fused kernel", 3870, "blue"),
+    ("Change D: batch 16 -> 32", 4350, "blue"),
 ]
 
 
@@ -19,8 +21,8 @@ def make():
     t = pk.current()
     base, last = STEPS[0][1], STEPS[-1][1]
     fig, ax = pk.figure(
-        "blog", height=3.9, title=f"From {base:,} to {last:,} tokens/s per chip",
-        subtitle="Training throughput after each step, one v6e chip, 1B-parameter decoder, seq 2,048",
+        "blog", height=3.9, title=f"From {base:,} to {last:,} items/s in four changes",
+        subtitle="Throughput (items/s) after each change, applied in order, against the baseline",
         note=NOTE, left=2.75, right=0.3, bottom=0.15,
     )  # fmt: skip
     n = len(STEPS)

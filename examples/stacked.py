@@ -5,8 +5,10 @@ from _common import NOTE, main
 
 NAME = "stacked"
 TITLE = "Stacked bars"
-ALT = "Stacked bars of step time: eager mode takes 157 ms per step, 47 ms of it host or idle time, against 106 ms for JAX jit."
-ROWS = ["JAX jit", "TorchTPU compiled", "TorchTPU eager"]
+ALT = (
+    "Stacked bars of step time: System C takes 157 ms per step, 47 ms of it host or idle time, against 106 ms for System A."
+)
+ROWS = ["System A", "System B", "System C"]
 # ms per training step: compute, collectives, host / idle
 PARTS = [(88, 14, 4), (90, 16, 11), (92, 18, 47)]
 
@@ -14,8 +16,8 @@ PARTS = [(88, 14, 4), (90, 16, 11), (92, 18, 47)]
 def make():
     t = pk.current()
     fig, ax = pk.figure(
-        "blog", height=3.6, title="Eager mode spends a third of the step waiting on the host",
-        subtitle="Time per training step on v6e-4 (ms), split by what the device was doing",
+        "blog", height=3.6, title="System C spends a third of each step waiting on the host",
+        subtitle="Time per training step (ms) for three systems, split by what the device was doing",
         note=NOTE, left=1.6, right=0.6, top=1.25, bottom=0.15,
     )  # fmt: skip
     pk.bare_axes(ax)

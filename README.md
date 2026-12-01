@@ -147,15 +147,15 @@ and renders both themes; `python examples/render_all.py --readme` rebuilds every
 <!-- gallery:start -->
 ### Journey bars ([journey.py](examples/journey.py))
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/journey-dark.png"><img alt="Horizontal bars: tokens/s per chip rises from 1,180 at the baseline to 4,350 after four optimization steps (3.7x)." src="gallery/journey.png"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/journey-dark.png"><img alt="Horizontal bars: throughput rises from 1,180 items/s at the baseline to 4,350 after four changes (3.7x)." src="gallery/journey.png"></picture>
 
 ### Before / after grouped bars ([before_after.py](examples/before_after.py))
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/before_after-dark.png"><img alt="Grouped bars: static shapes beat dynamic shapes at every batch size, from +46% at batch 8 to +86% at batch 64." src="gallery/before_after.png"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/before_after-dark.png"><img alt="Grouped bars: the tuned version beats the baseline at every batch size, from +46% at batch 8 to +86% at batch 64." src="gallery/before_after.png"></picture>
 
 ### Small multiples ([small_multiples.py](examples/small_multiples.py))
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/small_multiples-dark.png"><img alt="Four panels by sequence length: flash attention&#x27;s speedup over XLA attention grows from 1.1x at 512 tokens to 3.5x at 32,768." src="gallery/small_multiples.png"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/small_multiples-dark.png"><img alt="Four panels by input length: the tuned version&#x27;s speedup over the baseline grows from 1.1x at 512 tokens to 3.5x at 32,768." src="gallery/small_multiples.png"></picture>
 
 ### Tile diagram ([tiles.py](examples/tiles.py))
 
@@ -163,31 +163,31 @@ and renders both themes; `python examples/render_all.py --readme` rebuilds every
 
 ### Line sweep ([line_sweep.py](examples/line_sweep.py))
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/line_sweep-dark.png"><img alt="Lines over matrix size: all three systems approach the 918 TFLOP/s peak at large sizes; eager mode trails most at small sizes." src="gallery/line_sweep.png"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/line_sweep-dark.png"><img alt="Lines over matrix size: Systems A and B approach the 900 TFLOP/s peak at large sizes and end close together; System C trails, most at small sizes." src="gallery/line_sweep.png"></picture>
 
 ### Seed band ([seed_band.py](examples/seed_band.py))
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/seed_band-dark.png"><img alt="Loss curves over 5 seeds: warmup 2,000 ends lower (2.90 vs 3.33) with a narrower min-max band than warmup 500." src="gallery/seed_band.png"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/seed_band-dark.png"><img alt="Loss curves over 5 seeds: Config B ends lower (2.90 vs 3.33) with a narrower min-max band than Config A." src="gallery/seed_band.png"></picture>
 
 ### Dot / range ([dot_range.py](examples/dot_range.py))
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/dot_range-dark.png"><img alt="Dot and range per op: medians are close for both systems; the second system&#x27;s all-reduce has a much wider min-max range." src="gallery/dot_range.png"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/dot_range-dark.png"><img alt="Dot and range per op: medians are close for both systems; System B&#x27;s all-reduce ranges from 0.95 to 1.96 ms, much wider than System A&#x27;s." src="gallery/dot_range.png"></picture>
 
 ### Stacked bars ([stacked.py](examples/stacked.py))
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/stacked-dark.png"><img alt="Stacked bars of step time: eager mode takes 157 ms per step, 47 ms of it host or idle time, against 106 ms for JAX jit." src="gallery/stacked.png"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/stacked-dark.png"><img alt="Stacked bars of step time: System C takes 157 ms per step, 47 ms of it host or idle time, against 106 ms for System A." src="gallery/stacked.png"></picture>
 
 ### Slope chart ([slope.py](examples/slope.py))
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/slope-dark.png"><img alt="Slope chart: the MoE model&#x27;s utilization rises from 22% to 41%, the largest gain of five models." src="gallery/slope.png"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/slope-dark.png"><img alt="Slope chart: Workload A&#x27;s utilization rises from 22% to 41%, the largest gain of five workloads." src="gallery/slope.png"></picture>
 
 ### Heatmap ([heatmap.py](examples/heatmap.py))
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/heatmap-dark.png"><img alt="Heatmap of throughput by batch size and sequence length: throughput grows with batch up to about 32 and falls with sequence length." src="gallery/heatmap.png"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/heatmap-dark.png"><img alt="Heatmap of throughput by batch size and sequence length: throughput grows with batch up to about 32 and falls as sequences get longer." src="gallery/heatmap.png"></picture>
 
 ### Trace timeline ([timeline.py](examples/timeline.py))
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/timeline-dark.png"><img alt="Trace timeline: JAX runs one program per training step, compiled TorchTPU runs three, eager TorchTPU runs hundreds of small ones." src="gallery/timeline.png"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/timeline-dark.png"><img alt="Trace timeline: compiled System A runs one program per training step, compiled System B three, and eager System B hundreds of small ones." src="gallery/timeline.png"></picture>
 <!-- gallery:end -->
 
 ## Design rules
