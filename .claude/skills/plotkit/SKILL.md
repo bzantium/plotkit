@@ -12,10 +12,10 @@ https://github.com/bzantium/plotkit. The gallery in its README shows every templ
 ## Setup in a project
 
 ```bash
-uv add "plotkit @ git+https://github.com/bzantium/plotkit@v0.1.0"   # pin a tag
-# or, without a pyproject: pip install "git+https://github.com/bzantium/plotkit@v0.1.0"
-# alt=, sizes, context, svg and callouts arrive with the release after v0.1.0; until it is tagged,
-# pin the commit or branch that has them.
+uv add "plotkit @ git+https://github.com/bzantium/plotkit@v0.2.0"   # pin a tag
+# or, without a pyproject: pip install "git+https://github.com/bzantium/plotkit@v0.2.0"
+# alt=, sizes, context, svg, callouts and custom themes need v0.2.0 or later (on v0.1.0,
+# render_both(..., alt=...) fails). See the README's "Migrating from 0.1.0".
 ```
 
 Keep figure code in the project (`analysis/plots.py` or similar) reading the project's own results
@@ -43,6 +43,8 @@ r = pk.render_both(speedup, "speedup", "docs/figures",   # speedup.png (light) +
 print(r.picture("docs/figures/"))                 # paste this where the figure goes
 ```
 
+`render_both` keeps `alt`, `themes`, `context` and `svg` for itself and passes every other keyword
+(such as `size=`) to the figure function, so do not name figure-function parameters after those four.
 `render_both` calls the function once per theme inside `pk.theme("light")` / `pk.theme("dark")`,
 so the function must read colors from `pk.current()` at call time, not at import. `alt=` is
 required. Embed the returned snippet, which follows the reader's light/dark setting on GitHub and
@@ -57,7 +59,8 @@ on any HTML page:
 
 Options worth knowing:
 
-- **Sizes**: pass a preset to `pk.figure` / `pk.canvas`: `"blog"` (1600 px wide, the default),
+- **Sizes**: pass a preset as `size` (not `figsize`, deprecated) to `pk.figure` / `pk.canvas`:
+  `"blog"` (1600 px wide, the `pk.figure` default), `"diagram"` (1800 x 680, the `pk.canvas` default),
   `"wide"` (1800), `"banner"` (1800 x 520), `"narrow"` (1280), `"square"`, `"slide"` (2400 x 1350).
   `height=` changes only the height. Keep one width per post so figures line up.
 - **Slides**: `pk.render_both(fn, name, out, alt=..., context="talk", size="slide")` gives the same
