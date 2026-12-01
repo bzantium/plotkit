@@ -14,6 +14,7 @@ import sys
 
 import numpy as np
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle, Wedge
+from matplotlib.transforms import Affine2D
 
 import plotkit as pk
 
@@ -23,19 +24,17 @@ OUT = pathlib.Path(__file__).resolve().parents[1] / "gallery" / "covers"
 def panel():
     """Title left, the mechanism in a few cards. For one mechanism you can show side by side
     (shards, chips, workers, stages). Here one card's queue towers out of the frame."""
-    from matplotlib.transforms import Affine2D
-
     fig, ax, s = pk.cover_canvas("paper")
     w, h, y0, busy = 19.5, 22, 8, 2
     xs = [70 + k * 22.5 for k in range(4)]
-    queue = [1, 2, 0, 1]  # tiles per idle card; the busy one is drawn below
+    idle = iter([1, 2, 1])  # tiles on the idle cards, left to right; the busy card's tower is below
     for k, cx in enumerate(xs):
         ax.add_patch(FancyBboxPatch((cx, y0), w, h, boxstyle="round,pad=0,rounding_size=1.8",
                                     facecolor=pk.shade(s.bg, 0.4), edgecolor=s.ink if k == busy else s.line,
                                     lw=1.5 if k == busy else 1, zorder=2))  # fmt: skip
         pk.cover_label(ax, s, cx + w / 2, y0 + 3, f"shard {k}", size=8, ha="center",
                        color=s.ink if k == busy else s.ink2)  # fmt: skip
-        for i in range(queue[k] if k != busy else 0):
+        for i in range(0 if k == busy else next(idle)):
             ax.add_patch(FancyBboxPatch((cx + 2.5, y0 + 6.5 + i * 3.6), w - 5, 2.6,
                                         boxstyle="round,pad=0,rounding_size=0.8",
                                         facecolor=pk.shade(s.line, -0.08), lw=0, zorder=3))  # fmt: skip
