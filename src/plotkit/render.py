@@ -56,10 +56,13 @@ def _check_alt(alt: str) -> str:
     return " ".join(alt.split())
 
 
-def render(fn: Callable, name: str, outdir="figures", theme_name: str = "light", **kwargs) -> str:
+def render(
+    fn: Callable, name: str, outdir="figures", theme_name: str = "light", *,
+    context: str | float = "paper", **kwargs,
+) -> str:  # fmt: skip
     """Call ``fn(**kwargs)`` under one theme and save ``outdir/name[-dark].png``."""
     t = get_theme(theme_name)
-    with theme(t):
+    with theme(t, context=context):
         fig = fn(**kwargs)
         return save(fig, pathlib.Path(outdir) / f"{name}{SUFFIX[t.name]}.png")
 
@@ -71,13 +74,15 @@ def render_both(
     *,
     alt: str,
     themes: Sequence[str] = ("light", "dark"),
+    context: str | float = "paper",
     **kwargs,
 ) -> Rendered:
     """Write ``name.png`` (light) and ``name-dark.png`` (dark). ``fn`` returns a Figure.
 
+    ``context="talk"`` scales the figure for slides (pair it with ``size="slide"``).
     ``alt`` is required: one sentence saying what the figure shows. The returned ``Rendered``
     gives ``.picture(prefix)`` and ``.markdown(prefix)`` snippets for posts and READMEs.
     """
     alt = _check_alt(alt)
-    paths = tuple(render(fn, name, outdir, th, **kwargs) for th in themes)
+    paths = tuple(render(fn, name, outdir, th, context=context, **kwargs) for th in themes)
     return Rendered(name=name, alt=alt, paths=paths)

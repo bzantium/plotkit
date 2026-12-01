@@ -28,7 +28,7 @@ def make():
     ax.set_xlim(0, last * 1.22)
     pk.bare_axes(ax)
     ax.set_xticks([])
-    ax.set_yticks(range(n), [s for s, _, _ in STEPS], color=t.ink, fontsize=9.5)
+    ax.set_yticks(range(n), [s for s, _, _ in STEPS], color=t.ink, fontsize=pk.fs(9.5))
     h = pk.bar_width(ax, 22, "y")
     for i, (_, v, c) in enumerate(STEPS):
         pk.bar(ax, i, v, h, getattr(t, c), horizontal=True)

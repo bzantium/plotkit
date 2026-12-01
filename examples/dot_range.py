@@ -23,7 +23,7 @@ def make():
                   baseline=False)  # fmt: skip
     ax.set_xlim(0, 2.8)
     pk.category_axis(ax, OPS, axis="y")
-    ax.tick_params(axis="y", labelfontfamily=pk.SANS, labelcolor=t.ink, labelsize=9.5)
+    ax.tick_params(axis="y", labelfontfamily=pk.SANS, labelcolor=t.ink, labelsize=pk.fs(9.5))
     for k, (data, c) in enumerate(((JAX, t.blue), (TORCH, t.orange))):
         for i, (lo, mid, hi) in enumerate(data):
             pk.range_dot(ax, i + (k - 0.5) * 0.32, lo, mid, hi, c)

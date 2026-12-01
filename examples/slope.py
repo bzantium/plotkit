@@ -27,7 +27,7 @@ def make():
     ax.set_xlim(-0.02, 1.02)
     ax.set_ylim(18, 56)
     ax.set_xticks([0, 1], ["Before", "After"])
-    ax.tick_params(axis="x", labelfontfamily=pk.SANS, labelcolor=t.ink2, labelsize=9.5)
+    ax.tick_params(axis="x", labelfontfamily=pk.SANS, labelcolor=t.ink2, labelsize=pk.fs(9.5))
     ax.xaxis.set_ticks_position("top")
     for name, a, b, role in sorted(ROWS, key=lambda r: r[3] == "blue"):
         c = getattr(t, role)

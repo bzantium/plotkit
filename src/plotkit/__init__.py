@@ -25,6 +25,7 @@ from .marks import (
     dot,
     end_label_at,
     figure,
+    fs,
     finalize,
     footer,
     header,
@@ -36,6 +37,7 @@ from .marks import (
     new_figure,
     panel_title,
     SIZES,
+    pt,
     px,
     resolve_size,
     size_px,
@@ -52,6 +54,7 @@ from .marks import (
 )
 from .render import Rendered, render, render_both
 from .theme import (
+    CONTEXTS,
     DARK,
     LIGHT,
     MONO,
@@ -74,10 +77,10 @@ register_colormaps()
 __version__ = "0.1.0"
 
 __all__ = [
-    "DARK", "LIGHT", "SIZES", "MONO", "SANS", "THEMES", "Rendered", "Theme",
+    "CONTEXTS", "DARK", "LIGHT", "SIZES", "MONO", "SANS", "THEMES", "Rendered", "Theme",
     "band", "bar", "bar_width", "bare_axes", "boundaries", "canvas", "category_axis",
-    "colorbar", "contrast", "current", "dot", "end_label_at", "finalize", "figure", "footer", "get_theme", "header", "heatmap",
-    "is_numeric", "label_inside", "legend", "line", "new_figure", "panel_title", "px", "range_dot", "register_fonts",
+    "colorbar", "contrast", "current", "dot", "end_label_at", "finalize", "figure", "footer", "fs", "get_theme", "header", "heatmap",
+    "is_numeric", "label_inside", "legend", "line", "new_figure", "panel_title", "pt", "px", "range_dot", "register_fonts",
     "register_colormaps", "resolve_size", "size_px", "render", "render_both", "save", "span", "spread_labels", "spread_positions", "stacked_bar", "style_axes", "style_names", "text_on", "theme", "tile",
     "value_label",
 ]  # fmt: skip

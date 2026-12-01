@@ -39,6 +39,23 @@ SUB_GAP = 0.34
 SUB_LINE = 0.2
 FOOT_BOTTOM = 0.08
 
+def S() -> float:
+    """The active context's scale (1 for "paper", 1.5 for "talk")."""
+    return current().scale
+
+
+def fs(points: float) -> float:
+    """A paper-context size in points (font size, offset, line width), scaled for the context.
+
+    Use it for raw matplotlib calls in figure code (``fontsize=pk.fs(9)``); plotkit's own functions
+    already scale what they are given.
+    """
+    return points * S()
+
+
+pt = fs  # alias for line widths and offsets
+
+
 _UNITS = re.compile(r"(?<![A-Za-z])(ms|us|µs|ns|s|K|M|B|GB|MB|TB|x|×)(?![A-Za-z])")
 _NUM_CHARS = set("0123456789 ,.+-\u2212~%()/–")
 
@@ -57,8 +74,8 @@ def is_numeric(text: str) -> bool:
 def header_height(subtitle: str | None) -> float:
     """Inches the header occupies from the top edge (title + subtitle lines)."""
     if not subtitle:
-        return TITLE_TOP + 0.30
-    return TITLE_TOP + SUB_GAP + SUB_LINE * (subtitle.count("\n") + 1)
+        return (TITLE_TOP + 0.30) * S()
+    return (TITLE_TOP + SUB_GAP + SUB_LINE * (subtitle.count("\n") + 1)) * S()
 
 
 def header(fig, title: str, subtitle: str | None = None) -> None:
@@ -66,13 +83,13 @@ def header(fig, title: str, subtitle: str | None = None) -> None:
     t = current()
     h = fig.get_figheight()
     fig.text(
-        0.012, 1 - TITLE_TOP / h, title, ha="left", va="top",
-        fontsize=TITLE_SIZE, weight=TITLE_WEIGHT, color=t.ink,
+        0.012, 1 - TITLE_TOP * S() / h, title, ha="left", va="top",
+        fontsize=fs(TITLE_SIZE), weight=TITLE_WEIGHT, color=t.ink,
     )  # fmt: skip
     if subtitle:
         fig.text(
-            0.012, 1 - (TITLE_TOP + SUB_GAP) / h, subtitle, ha="left", va="top",
-            fontsize=SUB_SIZE, color=t.ink2, linespacing=1.2,
+            0.012, 1 - (TITLE_TOP + SUB_GAP) * S() / h, subtitle, ha="left", va="top",
+            fontsize=fs(SUB_SIZE), color=t.ink2, linespacing=1.2,
         )  # fmt: skip
 
 
@@ -80,8 +97,8 @@ def footer(fig, note: str) -> None:
     """A 7.5pt note (source, method, caveat) at the bottom-left."""
     t = current()
     fig.text(
-        0.012, FOOT_BOTTOM / fig.get_figheight(), note, ha="left", va="bottom",
-        fontsize=FOOT_SIZE, color=t.ink2, alpha=0.85,
+        0.012, FOOT_BOTTOM * S() / fig.get_figheight(), note, ha="left", va="bottom",
+        fontsize=fs(FOOT_SIZE), color=t.ink2, alpha=0.85,
     )  # fmt: skip
 
 
@@ -100,6 +117,7 @@ SIZES: dict[str, tuple[float, float]] = {
     "banner": (9.0, 2.6),  # 1800 x 520 px: README banners, one-row small multiples
     "narrow": (6.4, 4.8),  # 1280 x 960 px: slope charts, two-column layouts
     "square": (6.4, 6.4),  # 1280 x 1280 px: social cards, matrices
+    "slide": (12.0, 6.75),  # 2400 x 1350 px, 16:9: use with context="talk" (1.5x the blog)
 }
 
 
@@ -151,8 +169,10 @@ def figure(
     w, h = figsize = resolve_size(size, height)
     fig = new_figure(figsize)
     axes = fig.subplots(nrows, ncols, squeeze=False, **subplot_kw)
-    top_in = header_height(subtitle) + 0.35 if top is None else top
-    bottom_in = bottom + (0.22 if note else 0)
+    k = S()  # margins are paper-context inches; a talk figure scales them with its text
+    left, right, bottom = left * k, right * k, bottom * k
+    top_in = header_height(subtitle) + 0.35 * k if top is None else top * k
+    bottom_in = bottom + (0.22 * k if note else 0)
     fig.subplots_adjust(
         left=left / w, right=1 - right / w, top=1 - top_in / h, bottom=bottom_in / h,
         wspace=wspace, hspace=hspace,
@@ -175,7 +195,8 @@ def canvas(
     """
     w, h = figsize = resolve_size(size, height)
     fig = new_figure(figsize)
-    top = header_height(subtitle) + 0.2
+    top = header_height(subtitle) + 0.2 * S()
+    bottom = bottom * S()
     ax = fig.add_axes([0.012, bottom / h, 0.976, 1 - (top + bottom) / h])
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 10)
@@ -206,15 +227,15 @@ def style_axes(
         ax.spines[side].set_visible(False)
     ax.spines["bottom"].set_visible(baseline)
     ax.spines["bottom"].set_color(t.axis)
-    ax.tick_params(axis="both", length=0, pad=6, labelfontfamily=MONO)
+    ax.tick_params(axis="both", length=0, pad=fs(6), labelfontfamily=MONO)
     ax.grid(False)
     if grid:
-        ax.grid(axis=grid, color=t.grid, linewidth=1, linestyle="-")
+        ax.grid(axis=grid, color=t.grid, linewidth=fs(1), linestyle="-")
     ax.set_axisbelow(True)
     if ylabel:
-        ax.set_ylabel(ylabel, color=t.ink2, labelpad=8)
+        ax.set_ylabel(ylabel, color=t.ink2, labelpad=fs(8))
     if xlabel:
-        ax.set_xlabel(xlabel, color=t.ink2, labelpad=6)
+        ax.set_xlabel(xlabel, color=t.ink2, labelpad=fs(6))
     if yfmt is not None:
         ax.yaxis.set_major_formatter(FuncFormatter(_fmt(yfmt)))
     if xfmt is not None:
@@ -226,7 +247,7 @@ def bare_axes(ax) -> None:
     for side in ("top", "right", "left", "bottom"):
         ax.spines[side].set_visible(False)
     ax.grid(False)
-    ax.tick_params(length=0, pad=8)
+    ax.tick_params(length=0, pad=fs(8))
 
 
 def category_axis(ax, labels: Sequence, label: str | None = None, axis: str = "x") -> None:
@@ -237,34 +258,39 @@ def category_axis(ax, labels: Sequence, label: str | None = None, axis: str = "x
         ax.set_xticks(range(n), [str(v) for v in labels])
         ax.set_xlim(-0.5, n - 0.5)
         if label:
-            ax.set_xlabel(label, color=t.ink2, labelpad=6)
+            ax.set_xlabel(label, color=t.ink2, labelpad=fs(6))
     else:
         ax.set_yticks(range(n), [str(v) for v in labels])
         ax.set_ylim(n - 0.5, -0.5)
         if label:
-            ax.set_ylabel(label, color=t.ink2, labelpad=8)
+            ax.set_ylabel(label, color=t.ink2, labelpad=fs(8))
 
 
 def panel_title(ax, text: str) -> None:
     """A quiet left-aligned panel title for small multiples."""
-    ax.set_title(text, color=current().ink2, fontsize=10, weight="normal")
+    ax.set_title(text, color=current().ink2, fontsize=fs(10), weight="normal")
 
 
-def legend(ax, entries: Sequence[tuple[str, str]], kind: str = "square", **kw):
+def legend(ax, entries: Sequence[tuple], kind: str = "square", **kw):
     """Legend from ``(label, color)`` pairs. ``kind``: square (bars/fills), line, or dot.
 
-    Text stays in ink; the swatch carries identity.
+    An entry may carry a third item, a dict of Line2D overrides (e.g. ``{"alpha": 0.55}``).
+    Text stays in ink; the swatch carries identity. A numeric ``fontsize`` is context-scaled.
     """
     handles = []
-    for lab, color in entries:
+    for entry in entries:
+        lab, color, extra = (*entry, {})[:3]
         if kind == "line":
-            h = Line2D([], [], color=color, lw=2, solid_capstyle="round", label=lab)
+            props = dict(color=color, lw=fs(2), solid_capstyle="round")
         elif kind == "dot":
-            h = Line2D([], [], marker="o", ls="", color=color, markersize=8, label=lab,
-                       markeredgecolor=current().bg, markeredgewidth=1.5)  # fmt: skip
+            props = dict(marker="o", ls="", color=color, markersize=fs(8),
+                         markeredgecolor=current().bg, markeredgewidth=fs(1.5))  # fmt: skip
         else:
-            h = Line2D([], [], marker="s", ls="", color=color, markersize=8, label=lab)
-        handles.append(h)
+            props = dict(marker="s", ls="", color=color, markersize=fs(8),
+                         markeredgewidth=fs(1))  # fmt: skip
+        handles.append(Line2D([], [], label=lab, **{**props, **extra}))
+    if isinstance(kw.get("fontsize"), (int, float)):
+        kw["fontsize"] = fs(kw["fontsize"])
     kw.setdefault("handletextpad", 0.4 if kind != "line" else 0.6)
     kw.setdefault("handlelength", 1.4 if kind == "line" else 1.0)
     return ax.legend(handles=handles, **kw)
@@ -279,8 +305,8 @@ def value_label(
     if is_numeric(text):
         kw.setdefault("fontfamily", MONO)
     return ax.annotate(
-        text, xy, xytext=(dx, dy), textcoords="offset points", ha=ha, va=va,
-        fontsize=size, color=color or current().ink, weight=weight, **kw,
+        text, xy, xytext=(fs(dx), fs(dy)), textcoords="offset points", ha=ha, va=va,
+        fontsize=fs(size), color=color or current().ink, weight=weight, **kw,
     )  # fmt: skip
 
 
@@ -331,11 +357,11 @@ def label_inside(
     else:
         xy = (pos, (start + end) / 2)
     kw = {"fontfamily": MONO} if is_numeric(text) else {}
-    tt = ax.text(*xy, text, ha=ha if horizontal else "center", va="center", fontsize=size,
+    tt = ax.text(*xy, text, ha=ha if horizontal else "center", va="center", fontsize=fs(size),
                  color=text_on(fill), zorder=10, **kw)  # fmt: skip
     bb = tt.get_window_extent(ax.figure.canvas.get_renderer())
-    room = abs(end - start) / px(ax, 1, "x" if horizontal else "y")
-    need = (bb.width if horizontal else bb.height) + 2 * pad_px
+    room = abs(end - start) / _raw_px(ax, 1, "x" if horizontal else "y")
+    need = (bb.width if horizontal else bb.height) + 2 * pad_px * S()
     if need > room:
         tt.remove()
         return False
@@ -343,15 +369,19 @@ def label_inside(
 
 
 # ---------------------------------------------------------------- pixel helpers
-def px(ax, n: float, axis: str = "x") -> float:
-    """Length in data units of ``n`` 1x pixels along an axis."""
+def _raw_px(ax, n: float, axis: str = "x") -> float:
     inv = ax.transData.inverted()
     (x0, y0), (x1, y1) = inv.transform([(0, 0), (n, n)])
     return abs(x1 - x0) if axis == "x" else abs(y1 - y0)
 
 
+def px(ax, n: float, axis: str = "x") -> float:
+    """Length in data units of ``n`` paper-context 1x pixels along an axis (context-scaled)."""
+    return _raw_px(ax, n * S(), axis)
+
+
 def _px_scale(ax) -> tuple[float, float]:
-    return px(ax, 1, "x"), px(ax, 1, "y")
+    return _raw_px(ax, 1, "x"), _raw_px(ax, 1, "y")
 
 
 _K = 0.5523  # cubic Bezier quarter-circle constant
@@ -394,7 +424,7 @@ def _rounded(ax, x0, y0, w, h, color, end: str | None, radius_px: float, z: floa
     if w <= 0 or h <= 0:
         return
     sx, sy = _px_scale(ax)
-    r_px = min(radius_px, (w / sx) / 2, (h / sy) / 2)
+    r_px = min(radius_px * S(), (w / sx) / 2, (h / sy) / 2)
     corners = set(_CORNERS[end].split()) if end and r_px > 0.2 else set()
     path = _round_rect_path(x0, y0, w, h, r_px * sx, r_px * sy, corners)
     ax.add_patch(PathPatch(path, facecolor=color, edgecolor="none", lw=0, zorder=z, **kw))
@@ -465,11 +495,11 @@ def line(
     if not pts:
         return
     px_, py_ = zip(*pts)
-    ax.plot(px_, py_, color=color, lw=2, solid_capstyle="round", solid_joinstyle="round",
+    ax.plot(px_, py_, color=color, lw=fs(2), solid_capstyle="round", solid_joinstyle="round",
             zorder=z, label=label)  # fmt: skip
     if markers:
-        ax.scatter(px_, py_, s=64, color=color, edgecolor=t.bg, linewidth=2, zorder=z + 1,
-                   clip_on=False)  # fmt: skip
+        ax.scatter(px_, py_, s=fs(8) ** 2, color=color, edgecolor=t.bg, linewidth=fs(2),
+                   zorder=z + 1, clip_on=False)  # fmt: skip
     if end_label:
         end_label_at(ax, end_label, (px_[-1], py_[-1]), end_dx, end_dy)
 
@@ -482,10 +512,10 @@ def end_label_at(ax, text: str, xy: tuple[float, float], dx: float = 10, dy: flo
     t = current()
     ann = value_label(
         ax, text, xy, dx, dy, ha="left", va="center", size=TEXT_SIZE,
-        arrowprops=dict(arrowstyle="-", color=t.axis, lw=0.75, shrinkA=1, shrinkB=6),
+        arrowprops=dict(arrowstyle="-", color=t.axis, lw=fs(0.75), shrinkA=fs(1), shrinkB=fs(6)),
     )  # fmt: skip
     ann.arrow_patch.set_visible(False)
-    ann._plotkit_end = (dx, dy)
+    ann._plotkit_end = (fs(dx), fs(dy))  # points, as placed
     return ann
 
 
@@ -556,10 +586,10 @@ def finalize(fig):
     return fig
 
 
-def dot(ax, x: float, y: float, color: str, *, size: float = 64, z: float = 5):
-    """A single 8pt ringed marker."""
-    ax.scatter([x], [y], s=size, color=color, edgecolor=current().bg, linewidth=2, zorder=z,
-               clip_on=False)  # fmt: skip
+def dot(ax, x: float, y: float, color: str, *, size: float = 8, z: float = 5):
+    """A single ringed marker ``size`` points across (default 8)."""
+    ax.scatter([x], [y], s=fs(size) ** 2, color=color, edgecolor=current().bg, linewidth=fs(2),
+               zorder=z, clip_on=False)  # fmt: skip
 
 
 def band(ax, xs, lo, hi, color: str, *, alpha: float = 0.14, z: float = 2):
@@ -615,17 +645,17 @@ def boundaries(
     t = current()
     for i, x in enumerate(xs):
         if ymin is None:
-            ax.axvline(x, color=t.axis, lw=1, zorder=1)
+            ax.axvline(x, color=t.axis, lw=fs(1), zorder=1)
             anchor, coords = (x, 1), ("data", "axes fraction")
         else:
-            ax.vlines(x, ymin, ymax, color=t.axis, lw=1, zorder=1)
+            ax.vlines(x, ymin, ymax, color=t.axis, lw=fs(1), zorder=1)
             anchor, coords = (x, ymin), "data"
         if labels and i < len(labels) and labels[i]:
             up = ymin is None or ax.yaxis_inverted()
             ax.annotate(
-                labels[i], anchor, xycoords=coords, xytext=(3, 2 if up else -2),
+                labels[i], anchor, xycoords=coords, xytext=(fs(3), fs(2) if up else -fs(2)),
                 textcoords="offset points", ha="left", va="bottom" if up else "top",
-                fontsize=7.5, color=t.ink2,
+                fontsize=fs(7.5), color=t.ink2,
             )  # fmt: skip
 
 
@@ -634,7 +664,7 @@ def tile(ax, x, y, w, h, color, *, alpha: float = 1.0, hatch: str | None = None,
     ax.add_patch(
         Rectangle(
             (x, y), w, h, facecolor="none" if hatch else color, alpha=alpha,
-            edgecolor=color if hatch else "none", hatch=hatch, lw=1 if hatch else 0, zorder=z,
+            edgecolor=color if hatch else "none", hatch=hatch, lw=fs(1) if hatch else 0, zorder=z,
         )
     )  # fmt: skip
 
@@ -652,7 +682,7 @@ def heatmap(
     data = np.asarray(data, dtype=float)
     cmap = cmap or t.seq_cmap()
     m = ax.pcolormesh(
-        data, cmap=cmap, vmin=vmin, vmax=vmax, edgecolors=t.bg, linewidth=gap_px * 0.72,
+        data, cmap=cmap, vmin=vmin, vmax=vmax, edgecolors=t.bg, linewidth=fs(gap_px * 0.72),
     )  # fmt: skip
     ax.set_xticks(np.arange(data.shape[1]) + 0.5, [str(v) for v in xlabels])
     ax.set_yticks(np.arange(data.shape[0]) + 0.5, [str(v) for v in ylabels])
@@ -661,13 +691,13 @@ def heatmap(
     ax.grid(False)
     for side in ("top", "right", "left", "bottom"):
         ax.spines[side].set_visible(False)
-    ax.tick_params(length=0, pad=6, labelfontfamily=MONO)
+    ax.tick_params(length=0, pad=fs(6), labelfontfamily=MONO)
     if fmt:
         from matplotlib.colors import to_hex
 
         for (i, j), v in np.ndenumerate(data):
             ax.text(
-                j + 0.5, i + 0.5, fmt.format(v), ha="center", va="center", fontsize=8,
+                j + 0.5, i + 0.5, fmt.format(v), ha="center", va="center", fontsize=fs(8),
                 fontfamily=MONO, color=text_on(to_hex(cmap(m.norm(v)))),
             )  # fmt: skip
     return m
@@ -680,8 +710,8 @@ def colorbar(fig, mappable, ax, label: str | None = None, *, fmt: str = "{:,.0f}
     kw.setdefault("pad", 0.03)
     cb = fig.colorbar(mappable, ax=ax, **kw)
     cb.outline.set_visible(False)
-    cb.ax.tick_params(length=0, pad=4, labelfontfamily=MONO, colors=t.ink2)
+    cb.ax.tick_params(length=0, pad=fs(4), labelfontfamily=MONO, colors=t.ink2)
     cb.ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: fmt.format(v)))
     if label:
-        cb.set_label(label, color=t.ink2, labelpad=8)
+        cb.set_label(label, color=t.ink2, labelpad=fs(8))
     return cb

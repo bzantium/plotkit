@@ -20,7 +20,7 @@ def make():
     )  # fmt: skip
     pk.legend(
         fig, [("XLA attention", t.gray), ("Flash attention", t.blue)], loc="upper right",
-        bbox_to_anchor=(0.99, 1 - 0.62 / fig.get_figheight()), ncol=2, fontsize=8.5,
+        bbox_to_anchor=(0.99, 1 - pk.fs(0.62) / fig.get_figheight()), ncol=2, fontsize=8.5,
     )  # fmt: skip
     for ax, s, a, b in zip(axes, SEQ, BEFORE, AFTER):
         pk.bare_axes(ax)
@@ -29,8 +29,8 @@ def make():
         top = max(BEFORE + AFTER)
         ax.set_xlim(0, top * 1.02)
         ax.set_ylim(2.2, -1.1)
-        ax.text(0, -0.75, f"{s:,} tokens", fontsize=9, color=t.ink2, va="center")
-        ax.text(top * 1.02, -0.75, f"{b / a:.1f}x", fontsize=11, color=t.ink, va="center",
+        ax.text(0, -0.75, f"{s:,} tokens", fontsize=pk.fs(9), color=t.ink2, va="center")
+        ax.text(top * 1.02, -0.75, f"{b / a:.1f}x", fontsize=pk.fs(11), color=t.ink, va="center",
                 ha="right", weight="semibold", fontfamily=pk.MONO)  # fmt: skip
         h = pk.bar_width(ax, 22, "y")
         for y, v, col in ((0.2, a, t.gray), (1.35, b, t.blue)):

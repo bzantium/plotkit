@@ -68,7 +68,7 @@ def make():
     ax.set_xlim(0, XMAX)
     pk.style_axes(ax, None, "Time (ms)", grid=None, yfmt=None)
     ax.set_yticks(range(n), [r[0] for r in rows])
-    ax.tick_params(axis="y", labelfontfamily=pk.SANS, labelcolor=t.ink, labelsize=9.5, pad=10)
+    ax.tick_params(axis="y", labelfontfamily=pk.SANS, labelcolor=t.ink, labelsize=pk.fs(9.5), pad=pk.fs(10))
     for i, (_, color, progs, steps) in enumerate(rows):
         pk.boundaries(ax, steps, [f"step {k + 1}" for k in range(len(steps))],
                       ymin=i - 0.42, ymax=i + 0.3)  # fmt: skip
@@ -78,8 +78,8 @@ def make():
                 pk.label_inside(ax, name, a, b, i, color, pad_px=4, size=7.5)
         step_ms = steps[1] - steps[0] if len(steps) > 1 else progs[-1][1]
         ax.annotate(f"{step_ms:.1f} ms/step", (1, i), xycoords=("axes fraction", "data"),
-                    xytext=(10, 0), textcoords="offset points", ha="left", va="center",
-                    fontsize=9, color=t.ink, fontfamily=pk.MONO)  # fmt: skip
+                    xytext=(pk.fs(10), 0), textcoords="offset points", ha="left", va="center",
+                    fontsize=pk.fs(9), color=t.ink, fontfamily=pk.MONO)  # fmt: skip
     pk.legend(ax, [("JAX program", t.blue), ("TorchTPU program", t.orange)],
               loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2, fontsize=9)  # fmt: skip
     return fig

@@ -61,10 +61,26 @@ Figures from different posts line up because they share a width. `pk.figure(size
 | `banner` | 9.0 x 2.6 | 1800 x 520 | README banners, one-row small multiples |
 | `narrow` | 6.4 x 4.8 | 1280 x 960 | slope charts, side-by-side layouts |
 | `square` | 6.4 x 6.4 | 1280 x 1280 | social cards, matrices |
+| `slide` | 12.0 x 6.75 | 2400 x 1350 | 16:9 slides, with `context="talk"` |
 
 `height=` changes only the height (`pk.figure("blog", height=3.9, ...)`), so the width stays
 fixed; a `(width, height)` tuple in inches still works. Saving never crops (`bbox` is not
 `"tight"`), so the pixel size is exactly the preset's.
+
+### Context: paper or talk
+
+Style (light/dark) and context (how big) are separate, as in seaborn. `context="talk"` scales every
+font, line width, marker, pixel size and margin by 1.5, so the same figure function on the 1.5x
+wider `slide` preset gives the blog figure enlarged for a projector:
+
+```python
+pk.render_both(throughput, "throughput-talk", "slides", alt="...", context="talk", size="slide")
+with pk.theme("dark", context="talk"): ...     # or scope it yourself; "paper" is the default
+```
+
+(`size=` is passed through to the figure function, which forwards it to `pk.figure`.) Sizes given
+to plotkit functions are paper sizes and scale automatically; for raw matplotlib calls in figure
+code, wrap points with `pk.fs()` (`ax.text(..., fontsize=pk.fs(9))`).
 
 ### Without the API: style sheets
 
@@ -89,7 +105,8 @@ header/footer layout and the `<picture>` output. Sequential colormaps are regist
 
 | Function | Purpose |
 |---|---|
-| `theme(name)`, `current()`, `get_theme(name)` | Scope a theme (applies `plotkit.base` + `plotkit.<name>`); read the active `Theme` (colors, ramps, colormaps) |
+| `theme(name, context=)`, `current()`, `get_theme(name)` | Scope a theme (applies `plotkit.base` + `plotkit.<name>`, scaled by `context`); read the active `Theme` (colors, ramps, colormaps, `scale`) |
+| `fs(points)` / `pt`, `CONTEXTS` | A paper-context size scaled for the active context; the context scales |
 | `style_names(theme)`, `register_colormaps()` | The dotted style names for a theme; register the plotkit colormaps |
 | `render_both(fn, name, outdir, alt=)`, `render(...)` | Call a figure function per theme, write `name.png` and `name-dark.png`; returns `Rendered` with `.picture()` / `.markdown()` snippets |
 | `figure(size, height=, title=, subtitle=, note=, ...)` | Figure + axes at a size preset, with header, footer and margins in inches |

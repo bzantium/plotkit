@@ -141,3 +141,38 @@ def test_height_override_keeps_width():
     assert pk.resolve_size((5, 2)) == (5.0, 2.0)
     with pytest.raises(ValueError):
         pk.resolve_size("poster")
+
+
+def test_talk_context_scales_and_restores():
+    before = _snapshot()
+    base_font = matplotlib.rcParams["font.size"]
+    with pk.theme("dark", context="talk") as t:
+        assert t.scale == 1.5 and t.name == "dark" and t.is_dark
+        assert matplotlib.rcParams["axes.facecolor"] == pk.DARK.bg
+        with pk.theme("light"):
+            assert pk.fs(10) == 10
+        assert pk.fs(10) == 15
+        fig, ax = pk.figure("slide", title="Title")
+        assert fig.texts[0].get_fontsize() == 24  # 16pt title x 1.5
+        assert matplotlib.rcParams["lines.linewidth"] == 3
+    assert _snapshot() == before
+    assert matplotlib.rcParams["font.size"] == base_font
+    with pytest.raises(ValueError):
+        with pk.theme("light", context="poster"):
+            pass
+
+
+def test_talk_slide_is_the_blog_figure_enlarged(tmp_path):
+    """Header geometry and margins scale with the text, so layout fractions match."""
+
+    def fig(size):
+        f, ax = pk.figure(size, title="t", subtitle="s", note="n")
+        return f
+
+    with pk.theme("light"):
+        paper = fig("blog").axes[0].get_position().bounds
+    with pk.theme("light", context="talk"):
+        talk = fig("slide").axes[0].get_position().bounds
+    blog_w, slide_w = pk.SIZES["blog"][0], pk.SIZES["slide"][0]
+    assert slide_w == 1.5 * blog_w
+    assert talk[0] == pytest.approx(paper[0]) and talk[2] == pytest.approx(paper[2])

@@ -8,6 +8,7 @@ matplotlib rcParams it changes and restores them on exit.
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import os
 import pathlib
 from collections.abc import Iterator
@@ -48,6 +49,7 @@ class Theme:
     seq: tuple[str, ...] = field(default=())  # one hue, low -> high (recedes into bg at low)
     div: tuple[str, ...] = field(default=())  # orange arm, gray midpoint, indigo arm
     on_fill: str = "#ffffff"  # text set inside a saturated fill
+    scale: float = 1.0  # context scale: 1 for "paper", 1.5 for "talk" (see CONTEXTS)
 
     @property
     def series(self) -> tuple[str, str, str]:
@@ -56,7 +58,7 @@ class Theme:
 
     @property
     def is_dark(self) -> bool:
-        return self.name == "dark"
+        return self.name.startswith("dark")
 
     def seq_cmap(self, name: str = "plotkit_seq") -> LinearSegmentedColormap:
         """Continuous sequential colormap: one hue, low values recede toward the surface."""
@@ -114,6 +116,19 @@ SUFFIX = {"light": "", "dark": "-dark"}
 
 _active: list[Theme] = [LIGHT]
 
+# Contexts (seaborn's style vs context split): the same figure code at a different scale. "paper"
+# is the blog; "talk" scales every font, line width, marker, pixel size and margin by 1.5, so a
+# figure on the 1.5x-wider "slide" size preset reads as the blog figure enlarged.
+CONTEXTS: dict[str, float] = {"paper": 1.0, "talk": 1.5}
+
+# rcParams that a context scales (sizes in points).
+_SCALED_RC = [
+    "font.size", "axes.titlesize", "axes.labelsize", "xtick.labelsize", "ytick.labelsize",
+    "legend.fontsize", "axes.titlepad", "axes.labelpad", "xtick.major.pad", "ytick.major.pad",
+    "lines.linewidth", "lines.markersize", "lines.markeredgewidth", "grid.linewidth",
+    "axes.linewidth", "patch.linewidth",
+]  # fmt: skip
+
 
 def register_fonts() -> None:
     """Add the packaged Geist / Geist Mono files to matplotlib's font manager (idempotent)."""
@@ -146,7 +161,7 @@ STYLES = pathlib.Path(__file__).parent  # base.mplstyle, light.mplstyle, dark.mp
 
 def style_names(t: Theme) -> list[str]:
     """Dotted style names for a theme, usable with ``plt.style.use`` / ``plt.style.context``."""
-    return ["plotkit.base", f"plotkit.{t.name}"]
+    return ["plotkit.base", f"plotkit.{t.name}"]  # name is "light" or "dark"
 
 
 def register_colormaps() -> None:
@@ -166,19 +181,37 @@ def rc(t: Theme) -> dict:
     return out
 
 
+def _resolve_context(context: str | float) -> float:
+    if isinstance(context, (int, float)) and not isinstance(context, bool):
+        return float(context)
+    try:
+        return CONTEXTS[context]
+    except KeyError:
+        raise ValueError(f"unknown context {context!r}; expected one of {sorted(CONTEXTS)}") from None
+
+
 @contextlib.contextmanager
-def theme(name: str | Theme | None = "light") -> Iterator[Theme]:
+def theme(name: str | Theme | None = "light", context: str | float = "paper") -> Iterator[Theme]:
     """Activate a theme for the block; rcParams and the active theme are restored on exit.
 
-    >>> with theme("dark") as t:
+    ``context`` ("paper" or "talk", or a number) scales fonts, line widths, markers and the
+    plotkit API's pixel sizes and margins together.
+
+    >>> with theme("dark", context="talk") as t:
     ...     fig = make_figure()
     """
     t = get_theme(name)
+    k = _resolve_context(context)
+    if k != t.scale:
+        t = dataclasses.replace(t, scale=k)
     register_fonts()
     register_colormaps()
     _active.append(t)
     try:
         with matplotlib.style.context(style_names(t)):
+            if k != 1.0:
+                rc = matplotlib.rcParams
+                matplotlib.rcParams.update({key: rc[key] * k for key in _SCALED_RC})
             yield t
     finally:
         _active.pop()

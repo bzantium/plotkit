@@ -25,7 +25,7 @@ def make():
     pk.style_axes(ax, "TFLOP/s")
     pk.category_axis(ax, [f"{s:,}" for s in SIZES], "Matrix size N")
     ax.set_ylim(0, 1000)
-    ax.axhline(PEAK, color=t.axis, lw=1, zorder=2)
+    ax.axhline(PEAK, color=t.axis, lw=pk.fs(1), zorder=2)
     pk.value_label(ax, f"v6e peak {PEAK}", (-0.45, PEAK), 0, 4, ha="left", color=t.ink2)
     xs = range(len(SIZES))
     for i, (lab, slot, ys) in enumerate(SERIES):

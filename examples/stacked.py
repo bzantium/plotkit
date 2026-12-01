@@ -23,7 +23,7 @@ def make():
     n = len(ROWS)
     ax.set_ylim(n - 0.5, -0.5)
     ax.set_xlim(0, max(map(sum, PARTS)) * 1.1)
-    ax.set_yticks(range(n), ROWS, color=t.ink, fontsize=9.5)
+    ax.set_yticks(range(n), ROWS, color=t.ink, fontsize=pk.fs(9.5))
     colors = [t.blue, t.orange, t.gray]
     h = pk.bar_width(ax, 24, "y")
     for i, vals in enumerate(PARTS):
