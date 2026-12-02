@@ -290,7 +290,62 @@ a.markdown("docs/figures/")              # READMEs get the poster: GitHub doesn'
 
 `pk.animate` renders each theme frame by frame through ffmpeg (needed on PATH) to a silent MP4
 (H.264) and WebM (VP9), and saves the **last frame as the poster**, `name.png` / `name-dark.png`.
-`examples/animation.py` is the pattern to copy.
+`examples/animation.py` is the pattern to copy. Helpers: `pk.ease(x, kind)`, `pk.beat(i, start,
+length, kind)` (eased progress of one step) and `pk.mix(a, b, x)` (a color between two).
+
+### Make it look designed, not plotted
+
+A good explainer animation looks like the static figure *coming to life*: the diagram's own parts
+change state (fill, draw on, light up, gray out), in a clear order, with eased motion, then rest.
+It never looks like a separate object flying over a chart. These rules come from the research on
+animated transitions (Heer and Robertson: stage complex changes, keep transitions simple and only
+as long as needed, keep graphics valid mid-transition), from product motion systems (Material:
+easing that slows into rest; movement should guide attention) and from diagram practice (position
+is memory: don't move what the reader is tracking).
+
+**Animate the diagram's own parts.** No dots, balls, sprites or arrows flying around. Show a
+process as state changes of elements that are already in the static figure:
+
+| What happens | How to show it |
+|---|---|
+| work is done | the tile fills left to right in its own color (start from a 20% tint of it) |
+| data moves | the arrow that carries it draws on along its path, then settles to ink |
+| an overhead happens (launch, sync, wait) | the element lights up in the accent, then fades back |
+| something is skipped or dropped | it fades to the grid color, staggered left to right |
+| a counter grows | the number ticks in place (labels never move) |
+| a clock or sweep runs | a bar grows at constant speed, the only linear motion |
+
+**One accent, on what's happening now.** The accent (orange) marks the step that is running and
+nothing else; it settles to the figure's colors within about 0.2 s of the step ending, so the end
+state has the static figure's palette. Use it on thin things (an arrow being drawn, a tick, a 1.5 pt
+sweep line), never on a big area. Work keeps its own color.
+
+**Ease everything but clocks.** `pk.ease(x, "inout")` for things moving or filling on screen,
+`"out"` for things that appear or settle, `"in"` for things that leave, `"linear"` only for a clock
+or a constant-speed sweep. Linear motion of a shape looks mechanical; easing is most of what makes
+motion look designed.
+
+**Script it in beats.** Write the animation as a list of steps, each with a start and a length in
+frames, and drive every artist with `pk.beat(i, start, length)`. One beat runs at a time per side;
+0.3 to 0.8 s per beat; a short rest (0.1 to 0.2 s) between unrelated beats. Stagger a group (blocks
+graying out, bars rising) by 2 to 3 frames per item, in reading order, so it reads as one gesture.
+
+**Stillness is the frame.** Titles, axes, labels, legends and containers never move or fade; the
+layout is identical in every frame (`pk.animate` refuses a figure that changes size). Only the
+thing being explained changes.
+
+**Loop without a seam.** The loop is: the motion, `hold` (1.5 to 2 s) on the finished figure, then
+`fade` (0.5 s) cross-fading back to the first frame. Start from a calm, mostly empty state so the
+cross-fade reads as a reset, not a glitch.
+
+**Same clock, same scale.** When two things race, they share one clock and one scale (a unit of
+time is the same length on both sides), and both start at frame 0. Don't add a time bar whose
+ratio overstates a measurement (a 16x bar for a 5x speedup); show work, or say "schematic".
+
+**Check frames, not just the video.** Before shipping, pull three stills (`ffmpeg -ss 0.5`,
+the middle, the poster) and look at them: every frame should be a sensible figure on its own,
+with no clipped label, no half-drawn artifact (zero-width patches need `lw=0`), and no orange left
+over at the end.
 
 Rules:
 
@@ -299,10 +354,7 @@ Rules:
   final count, a finished schedule. Nothing essential may appear only mid-motion.
 - **Same clock, same scale.** When two things race, they share one clock and one scale (a unit of
   time is the same length on both sides), and both start at frame 0.
-- **Short and calm:** 4 to 10 seconds plus a `hold` of 1.5 to 2 s on the last frame; 30 fps; one
-  thing moving at a time per side; movement at a speed you can follow without rewinding.
-- **One moving accent.** The thing that travels (data, a job, a pointer) is the accent color
-  (orange); everything else keeps the static figure's colors. Labels don't move.
+- **Short and calm:** 4 to 10 seconds of motion, 30 fps, a speed you can follow without rewinding.
 - **Schematic says so.** Durations that are not measured are marked "(schematic)" in the subtitle;
   measured ones follow the data rules like any chart.
 - **Keep it light:** flat diagrams come out around 100 KB per video; anything over 2 MB is too busy

@@ -48,16 +48,16 @@ def pipeline():
             ax.plot([x0, x1], [y + 0.3, y + 0.3], color=t.grid, lw=1, zorder=1)
         boxes = []
         for j, s, start, end in schedule(piped):
-            r = Rectangle((x0 + start * unit, y0 + 1.6 - s * 0.8), 0, 0.6, color=colors[j], zorder=3)
+            r = Rectangle((x0 + start * unit, y0 + 1.6 - s * 0.8), 0, 0.6, facecolor=colors[j], lw=0,
+                          zorder=3)  # fmt: skip
             ax.add_patch(r)
             boxes.append((r, start, end))
         rows.append(boxes)
 
-    def update(i):
-        clock = i / FPU
+    def update(i):  # each stage is one beat: it fills, eased, over its own slot on the clock
         for boxes in rows:
             for r, start, end in boxes:
-                r.set_width(max(0.0, min(clock, end) - start) * unit)
+                r.set_width(pk.beat(i, start * FPU, (end - start) * FPU) * (end - start) * unit)
 
     return fig, update
 
