@@ -67,3 +67,10 @@ def test_contact_sheet_thumbs_are_card_size(cols, tmp_path, monkeypatch):
     monkeypatch.setattr("matplotlib.figure.Figure.add_axes", spy)
     pk.contact_sheet(paths, tmp_path / "sheet.png", cols=cols)
     assert widths[-1] == pytest.approx(390)
+
+
+def test_contact_sheet_title_adds_a_caption_row(tmp_path):
+    paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.COVERS[:2]]
+    plain = Image.open(pk.contact_sheet(paths, tmp_path / "a.png")).size
+    titled = Image.open(pk.contact_sheet(paths, tmp_path / "b.png", title="A Post Title")).size
+    assert titled[0] == plain[0] and titled[1] > plain[1]

@@ -12,10 +12,10 @@ https://github.com/bzantium/plotkit. The gallery in its README shows every templ
 ## Setup in a project
 
 ```bash
-uv add "plotkit @ git+https://github.com/bzantium/plotkit@v0.3.0"   # pin a tag
-# or, without a pyproject: pip install "git+https://github.com/bzantium/plotkit@v0.3.0"
-# covers need v0.3.0 or later. alt=, sizes, context, svg, callouts and custom themes need
-# v0.2.0 or later (on v0.1.0, render_both(..., alt=...) fails). See the README's "Migrating from 0.1.0".
+uv add "plotkit @ git+https://github.com/bzantium/plotkit@v0.4.0"   # pin a tag
+# or, without a pyproject: pip install "git+https://github.com/bzantium/plotkit@v0.4.0"
+# covers need v0.3.0 or later; contact_sheet(..., title=) needs v0.4.0. alt=, sizes, context, svg,
+# callouts and custom themes need v0.2.0 or later (on v0.1.0, render_both(..., alt=...) fails). See the README's "Migrating from 0.1.0".
 ```
 
 Keep figure code in the project (`analysis/plots.py` or similar) reading the project's own results
@@ -101,26 +101,70 @@ in `examples/covers.py` (`gallery/covers/sheet.png` shows all of them).
 
 ```python
 fig, ax, s = pk.cover_canvas("paper", glow=None)      # s: the surface's colors
-pk.cover_title(ax, s, ["Same Math,", "Different Programs"], sub="JAX and TorchTPU")
 ...                                                    # the drawing, in s.ink / s.accent / s.accent2 / s.line
+pk.cover_label(ax, s, x, y, "shard 2")                 # short labels on what is drawn, if any
 pk.save_cover(fig, "img/posts/20261201/cover.png")
-pk.contact_sheet(paths, "scratch/covers.png")          # candidates side by side, plus card-size thumbnails
+pk.contact_sheet(paths, "scratch/covers.png", title="The post's title")  # candidates, then card-size thumbnails with the title
 ```
 
 The area is 160 x 90 units (1 unit = 10 px); keep text 8 units from the edges.
+
+### No title on the cover
+
+The title is always printed next to the cover: above it on the post, beside it on a home-page card,
+under it in a LinkedIn, Slack or X preview. Written on the cover too, it is said twice, and the
+words take the space the picture needed. So the cover carries no title, no subtitle, no blog name.
+The title tells; the cover shows what the title can't.
+
+Words that may appear are parts of the drawing:
+
+- **labels on drawn things** (`shard 2`, `HBM`, `1 program`), a few words each;
+- **a number with its unit** when the number is the picture (`hero_number`, `macro`);
+- **a literal artifact from the material** when it is the picture (`type_only`): an error line, a
+  flag, a log entry, a function name. Never a phrase from the title.
+
+As a budget: at most about five labels, none longer than four words, and the cover still makes
+sense with them covered. `pk.cover_title` stays for large type that is part of the drawing; it is
+not for the post's title.
+
+### Find the picture
+
+1. **Write the idea as a relation, not a topic.** "TPU compilers" is a topic. "1 program against
+   438" is a relation, and so are "300 of 8,192 tokens do work" and "one shard holds the whole
+   queue". Most findings are one of: a ratio, a before and after, one element out of many, a flow
+   that jams, a shape that changes, a place where something breaks.
+2. **Draw the real object.** Tokens, chips, programs, queues, layers: whatever the post measures,
+   drawn as itself. Use the real counts and proportions from the results when they fit in the frame
+   (the Gemma cover lights 1 of 27 columns, the measured 300 / 8,192 share). Real proportions make
+   the cover specific and honest; schematic ones carry no numbers.
+3. **One difference carries the idea.** Everything neutral (`s.line`, `s.ink2`) except the one
+   element that breaks the pattern, in `s.accent`: the lit column, the tower, the single block.
+   A second accent only for a second side of a comparison.
+4. **Pick the layout and the surface** from the table below, then compose.
+
+### Compose without a title block
+
+- **The drawing owns the frame.** No empty half waiting for a title. Scale the subject up until it
+  fills the frame with balanced margins, or crosses the edge on purpose.
+- **Place the focal point** (the accent element) on a third, or dead center when symmetry is the
+  idea (a split, a ring). Quiet space goes on one side, not around everything.
+- **Let big things leave the frame.** A tower, a ring, a word cut by the edge reads as "more than
+  fits"; that is the point of `macro`, `type_only` and the `panel` example.
+- **Keep the accent and every label inside 8 units of the edges**, and the focal point inside the
+  middle 80% of the width, where narrow cards may crop.
 
 **Pick the layout from the post's one idea**, not from the last post:
 
 | The idea is | Layout | Function |
 |---|---|---|
-| One mechanism that fits in a few cards | title left, mechanism right | `panel` |
-| One number the reader will repeat (a ratio, a count) | the number fills the cover | `hero_number` |
+| One mechanism that fits in a few cards | the cards across the frame, one different | `panel` |
+| One number the reader will repeat (a ratio, a count) | the number fills the cover, a small drawing of what it counts | `hero_number` |
 | Two ways of doing the same thing | two halves on two surfaces | `split` |
 | A change in behavior across a whole system | full-bleed pattern, one region different | `field` |
 | Taking one part (hardware, data structure) apart | technical drawing with dimensions | `blueprint` |
 | Things with a physical arrangement (layers, memory, chips) | isometric objects | `isometric` |
 | One measurement that should feel big | one element huge, cropped by the frame | `macro` |
-| A failure, an error, one word | oversized type bleeding off the frame | `type_only` |
+| A failure, an error, a flag | a line from the material in oversized type, off the frame | `type_only` |
 
 **Surfaces** (`pk.SURFACES`, each tested for text contrast): `night` (dark indigo with a glow),
 `ink` (near black), `paper` (warm off-white), `mint` (pale teal), `blueprint` (engineering blue
@@ -128,17 +172,20 @@ with a grid), `indigo` (saturated brand indigo), `signal` (saturated orange). An
 any surface. Use the surface's own colors (`s.ink`, `s.ink2`, `s.line`, `s.accent`, `s.accent2`);
 `pk.shade(color, amount)` gives lighter or darker faces for 3D shapes.
 
-Rules for covers:
+### Check before showing candidates
 
-- **One idea, drawn.** The cover shows the post's one idea as a picture, not a chart screenshot,
-  not a logo, not the title alone (unless the layout is `type_only` or `hero_number`).
+- **Swap test:** would this cover fit another post on the blog just as well? Then it draws the
+  topic, not the idea. Go back to step 1.
+- **Title test:** look at the thumbnails with `title=`. Together, the title and the cover should
+  say more than either alone. If the cover only illustrates a word in the title, it adds nothing.
+- **Card test:** at thumbnail size, the one difference is still visible. Labels under about 8 pt
+  disappear there; don't put information in them.
+- **Caption test:** `image_alt` describes the drawing in one sentence, and that sentence states the
+  idea.
 - **Vary it.** Don't reuse the previous post's layout and surface; look at the blog's latest covers
-  first.
-- **Show two or three candidates that differ in layout and surface**, not three versions of one
+  first. Show two or three candidates that differ in layout and surface, not three versions of one
   layout, on one `contact_sheet`.
-- **Check the thumbnail row** of the sheet: the title and the shape must still read at card size.
-  Labels smaller than about 8 pt disappear there; don't put information in them.
-- **Placeholder text says so.** A drawn number that isn't a result is labeled "Example".
+- **Placeholder numbers say so.** A drawn number that isn't a result is labeled "example".
 
 ## Rules (from the dataviz guidance; plotkit's marks already follow them)
 

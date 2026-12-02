@@ -23,7 +23,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from matplotlib.colors import to_rgb
-from matplotlib.patches import Polygon
+from matplotlib.patches import Polygon, Rectangle
 
 from .marks import new_figure
 from .theme import MONO, SANS
@@ -119,7 +119,10 @@ def cover_title(
     color: str | None = None,
     leading: float = 1.08,
 ) -> float:
-    """Set a bold title (one string per line) with an optional mono subtitle under it.
+    """Set large bold type (one string per line) with an optional mono line under it.
+
+    For type that is part of the drawing. Not for the post's title: the title is printed next to the
+    cover on the post, on cards and in link previews, so a cover doesn't repeat it.
 
     ``y`` is the vertical center of the title block. Returns the vertical center of the subtitle (or
     of the last title line), so other elements can be placed under it.
@@ -191,9 +194,14 @@ def save_cover(fig, path) -> str:
     return str(path)
 
 
-def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True) -> str:
+def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True,
+                  title: str | None = None) -> str:  # fmt: skip
     """Put cover candidates side by side to compare them, with a row of thumbnails about 390 px
-    wide (the size of a home-page card or a link preview) under them when ``thumbs`` is true."""
+    wide (the size of a home-page card or a link preview) under them when ``thumbs`` is true.
+
+    ``title`` (the post's title) is set under each thumbnail, the way a card or a link preview
+    shows it, so you judge the cover next to the words the reader sees with it.
+    """
     import matplotlib.image as mpimg
 
     imgs = [mpimg.imread(p) for p in paths]
@@ -203,7 +211,8 @@ def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True)
     width = max(cols * cell_w + (cols + 1) * gap, 2 * thumb_w + 3 * gap)
     tcols = max(1, int((width - gap) // (thumb_w + gap)))
     trows = math.ceil(len(imgs) / tcols) if thumbs else 0
-    height = rows * (cell_w * 9 / 16 + gap) + gap + trows * (thumb_w * 9 / 16 + gap)
+    cap = 0.3 if title else 0.0  # inches under each thumbnail for the title
+    height = rows * (cell_w * 9 / 16 + gap) + gap + trows * (thumb_w * 9 / 16 + cap + gap)
     fig = new_figure((width, height))
     fig.patch.set_facecolor("#808080")
     for i, im in enumerate(imgs):
@@ -217,10 +226,16 @@ def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True)
     for i, im in enumerate(imgs if thumbs else []):
         r, c = divmod(i, tcols)
         x = gap + c * (thumb_w + gap)
-        y = base - (r + 1) * (thumb_w * 9 / 16 + gap) + gap
+        y = base - (r + 1) * (thumb_w * 9 / 16 + cap + gap) + gap + cap
         a = fig.add_axes((x / width, y / height, thumb_w / width, thumb_w * 9 / 16 / height))
         a.imshow(im)
         a.axis("off")
+        if title:
+            fig.patches.append(Rectangle((x / width, (y - cap) / height), thumb_w / width,
+                                         cap / height, transform=fig.transFigure,
+                                         facecolor="#ffffff", lw=0))  # fmt: skip
+            fig.text((x + 0.06) / width, (y - cap / 2) / height, title, fontsize=6.5,
+                     weight="bold", color="#16161a", fontfamily=SANS, va="center", wrap=False)
     out = pathlib.Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=200, facecolor="#808080")

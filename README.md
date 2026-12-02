@@ -9,7 +9,7 @@ markers and bars with a rounded data end.
 ## Install
 
 ```bash
-pip install "git+https://github.com/bzantium/plotkit@v0.3.0"   # pin a tag
+pip install "git+https://github.com/bzantium/plotkit@v0.4.0"   # pin a tag
 ```
 
 Python 3.11+, matplotlib and numpy. The Geist fonts ship inside the package; nothing to install.
@@ -229,12 +229,14 @@ and renders both themes; `python examples/render_all.py --readme` rebuilds every
 
 ## Covers
 
-Post covers (1600 x 900, one image, no dark pair) drawn with `pk.cover_canvas`, `pk.cover_title`
+Post covers (1600 x 900, one image, no dark pair) drawn with `pk.cover_canvas`, `pk.cover_label`
 and `pk.save_cover`, on seven surfaces in `pk.SURFACES` (`night`, `ink`, `paper`, `mint`,
 `blueprint`, `indigo`, `signal`; each tested for text contrast). [examples/covers.py](examples/covers.py)
 has eight layouts, each a made-up post: `panel`, `hero_number`, `split`, `field`, `blueprint`,
-`isometric`, `macro` and `type_only`. `pk.contact_sheet(paths, out)` puts candidates side by side
-with a row of card-size thumbnails, which is how they are compared.
+`isometric`, `macro` and `type_only`. A cover carries no title: the title is printed next to it on the post, on cards and in
+link previews, so the cover draws the idea instead. `pk.contact_sheet(paths, out, title=...)` puts
+candidates side by side with a row of card-size thumbnails, each with the post's title under it the
+way a card shows it, which is how they are compared.
 
 ```bash
 python examples/covers.py      # gallery/covers/<layout>.png and gallery/covers/sheet.png
