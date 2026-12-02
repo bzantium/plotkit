@@ -30,13 +30,13 @@ def _frames(path):
 
 def test_animate_writes_both_themes(tmp_path):
     a = pk.animate(_moving_dot, "dot", tmp_path, alt="A dot moves from left to right", frames=6,
-                   fps=10, hold=0.5)  # fmt: skip
+                   fps=10, hold=0.5, fade=0.3)  # fmt: skip
     assert len(a) == 6 and a.dark == (False, True)
     names = sorted(p.split("/")[-1] for p in a)
     assert names == ["dot-dark.mp4", "dot-dark.png", "dot-dark.webm", "dot.mp4", "dot.png", "dot.webm"]
     w, h, n = _frames(tmp_path / "dot.mp4")
     assert w % 2 == 0 and h % 2 == 0
-    assert n == 6 + 5  # the frames plus half a second of the last one
+    assert n == 6 + 5 + 3  # the frames, half a second of the last one, the fade back
 
 
 def test_snippets(tmp_path):
@@ -72,3 +72,12 @@ def test_example_animation_renders(tmp_path):
     finally:
         animation.FPU = monkey
     assert len(a) == 6
+
+
+def test_easing():
+    assert pk.ease(0) == 0 and pk.ease(1) == 1 and pk.ease(0.5) == 0.5
+    assert pk.ease(0.25, "out") > 0.25 > pk.ease(0.25, "in")
+    assert pk.beat(5, 10, 10) == 0 and pk.beat(25, 10, 10) == 1
+    assert pk.mix("#000000", "#ffffff", 0.5) == (0.5, 0.5, 0.5)
+    with pytest.raises(ValueError):
+        pk.ease(0.5, "bounce")

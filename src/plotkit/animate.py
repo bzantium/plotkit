@@ -18,6 +18,7 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from .marks import finalize, save
 from .theme import Theme, current, get_theme, theme
@@ -30,6 +31,36 @@ _CODECS = {
     "webm": ["-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-crf", "36", "-b:v", "0",
              "-row-mt", "1", "-deadline", "good"],
 }  # fmt: skip
+
+
+def ease(x: float, kind: str = "inout") -> float:
+    """Eased progress for ``x`` in [0, 1] (clipped). ``"inout"`` (cubic) for things that move on
+    screen, ``"out"`` for things that arrive or appear, ``"in"`` for things that leave, ``"linear"``
+    only for a continuous process (a clock, a sweep at constant speed)."""
+    x = min(1.0, max(0.0, float(x)))
+    if kind == "linear":
+        return x
+    if kind == "out":
+        return 1 - (1 - x) ** 3
+    if kind == "in":
+        return x**3
+    if kind == "inout":
+        return 4 * x**3 if x < 0.5 else 1 - (-2 * x + 2) ** 3 / 2
+    raise ValueError(f"unknown easing {kind!r}; use inout, out, in or linear")
+
+
+def beat(i: float, start: float, length: float, kind: str = "inout") -> float:
+    """Eased progress of a step that starts at frame ``start`` and lasts ``length`` frames:
+    0 before it, 1 after it. Script an animation as a list of beats."""
+    return ease((i - start) / length if length > 0 else float(i >= start), kind)
+
+
+def mix(a: str, b: str, x: float) -> tuple[float, float, float]:
+    """The color ``x`` of the way from ``a`` to ``b`` (for a glow that fades, a tile that fills)."""
+    from matplotlib.colors import to_rgb
+
+    ca, cb = np.array(to_rgb(a)), np.array(to_rgb(b))
+    return tuple(ca + (cb - ca) * min(1.0, max(0.0, x)))
 
 
 def _url(prefix: str, file: str) -> str:
@@ -115,12 +146,14 @@ def _encoders(path_base: pathlib.Path, w: int, h: int, fps: int, formats: Sequen
 
 def render_animation(
     fn: Callable, name: str, outdir="figures", theme_name: str | Theme = "light", *,
-    frames: int, fps: int = 30, hold: float = 1.5, context: str | float = "paper",
-    formats: Sequence[str] = ("mp4", "webm"), dpi: int = 200, **kwargs,
+    frames: int, fps: int = 30, hold: float = 1.5, fade: float = 0.5,
+    context: str | float = "paper", formats: Sequence[str] = ("mp4", "webm"), dpi: int = 200,
+    **kwargs,
 ) -> tuple[str, tuple[str, ...]]:  # fmt: skip
     """One theme: ``fn(**kwargs)`` returns ``(fig, update)``; ``update(i)`` sets the figure to
     frame ``i`` of ``frames``. Writes the videos and ``name<suffix>.png`` (the last frame), and
-    returns ``(poster, videos)``. ``hold`` seconds of the last frame end each loop."""
+    returns ``(poster, videos)``. ``hold`` seconds of the last frame end each loop, then ``fade``
+    seconds cross-fade back to the first frame, so the loop has no visible seam."""
     t = get_theme(theme_name)
     base = pathlib.Path(outdir) / f"{name}{t.suffix}"
     base.parent.mkdir(parents=True, exist_ok=True)
@@ -131,7 +164,7 @@ def render_animation(
         w, h = (round(v * dpi) for v in fig.get_size_inches())
         procs = _encoders(base, w, h, fps, formats)
         try:
-            last = b""
+            first = last = b""
             for i in range(frames):
                 update(i)
                 buf = io.BytesIO()
@@ -139,11 +172,19 @@ def render_animation(
                 last = buf.getvalue()
                 if len(last) != w * h * 4:
                     raise RuntimeError("the figure changed size between frames; keep it fixed")
+                first = first or last
                 for _, p in procs:
                     p.stdin.write(last)
             for _ in range(round(hold * fps)):
                 for _, p in procs:
                     p.stdin.write(last)
+            n_fade = round(fade * fps)
+            a, b = (np.frombuffer(x, np.uint8).astype(np.float32) for x in (last, first))
+            for k in range(1, n_fade + 1):
+                x = ease(k / (n_fade + 1), "inout")
+                blend = (a + (b - a) * x).round().astype(np.uint8).tobytes()
+                for _, p in procs:
+                    p.stdin.write(blend)
         finally:
             for _, p in procs:
                 p.stdin.close()
@@ -157,14 +198,15 @@ def render_animation(
 
 def animate(
     fn: Callable, name: str, outdir="figures", *, alt: str, frames: int, fps: int = 30,
-    hold: float = 1.5, themes: Sequence[str | Theme] = ("light", "dark"),
+    hold: float = 1.5, fade: float = 0.5, themes: Sequence[str | Theme] = ("light", "dark"),
     context: str | float = "paper", formats: Sequence[str] = ("mp4", "webm"), **kwargs,
 ) -> Animated:  # fmt: skip
     """Write ``name.mp4``/``.webm``/``.png`` (light) and ``name-dark.*`` (dark).
 
     ``fn(**kwargs)`` returns ``(fig, update)``: build the figure once, then ``update(i)`` moves
     the artists to frame ``i`` (``0 <= i < frames``); the figure's size must not change. The loop
-    is ``frames / fps`` seconds plus ``hold`` seconds on the last frame, which is also the poster.
+    is ``frames / fps`` seconds, ``hold`` seconds on the last frame (also the poster), and a
+    ``fade`` back to the first frame. Script it with ``pk.beat`` and ``pk.ease`` (see the skill).
     ``alt`` is required and should state what the last frame shows.
     """
     if not isinstance(alt, str) or not alt.strip():
@@ -172,7 +214,8 @@ def animate(
     if frames < 2:
         raise ValueError("an animation needs at least 2 frames")
     resolved = [get_theme(th) for th in themes]
-    opts = {"frames": frames, "fps": fps, "hold": hold, "context": context, "formats": formats}
+    opts = {"frames": frames, "fps": fps, "hold": hold, "fade": fade, "context": context,
+            "formats": formats}
     out = [render_animation(fn, name, outdir, th, **opts, **kwargs) for th in resolved]
     return Animated(name=name, alt=" ".join(alt.split()), posters=tuple(p for p, _ in out),
                     videos=tuple(v for _, v in out), dark=tuple(th.is_dark for th in resolved))  # fmt: skip
