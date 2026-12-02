@@ -153,8 +153,10 @@ not for the post's title.
 - **Keep the accent and every label inside 8 units of the edges**, and the focal point inside the
   middle 80% of the width, where narrow cards may crop.
 
-**Pick the layout from the post's one idea**, not from the last post. Sixteen layouts in
-`examples/covers.py`, all drawn without a title:
+**Pick the layout from the post's one idea**, not from the last post. Twenty-four layouts in
+`examples/covers.py`, all drawn without a title. Their subjects are deliberately spread (databases,
+web services, containers, data structures, statistics, version control) so they read as visual
+forms, not as topics; redraw the form with the post's own objects:
 
 | The idea is | Layout | Function |
 |---|---|---|
@@ -174,6 +176,14 @@ not for the post's title.
 | Runs that agree, settings that don't matter (or one change that splits them) | many paths ending in one point (or leaving it) | `converge` |
 | Before and after, or two sizes | two bars at true scale on one ruler | `ruler` |
 | The one that didn't fit (a slow request, a hot chip, a bad run) | a cloud of points and one far away | `outlier` |
+| A search over a space, an optimizer, a route around obstacles | topographic lines with one path across | `contour` |
+| Tiers that get slower or bigger farther out (memory, network, audience) | rings at growing distance, one body lit | `orbit` |
+| What fills a whole (a bundle, a disk, a budget) | areas adding up to the frame, one much bigger | `treemap` |
+| A repeating pattern and the one time it broke | stacked traces like a mountain range, one spiking | `ridgeline` |
+| Forks, retries, parallel work merging back | git-style branches, one that never merges | `branches` |
+| Something that happens on some days (deploys, incidents) | a grid of days, the streak or the gap | `calendar` |
+| A long trend told without axes | one vertical stripe per release, colored by a measurement | `stripes` |
+| Density, heat or load over an area | halftone dots whose size is the quantity | `halftone` |
 
 The layouts are starting points, not templates to fill. Two can combine (a `zoom` into a
 `timeline`, a `ruler` on the `blueprint` surface), and an idea that fits none of them gets its own
@@ -202,6 +212,14 @@ chips, tokens, programs) always beat a generic shape.
   exactly, with one apart.
 - **A failure:** the literal error line in oversized type (`type_only`); a bar crossing a limit
   line; a stack that topples off the frame.
+- **A search or a trade-off:** a path over terrain (`contour`); a frontier of points with the chosen
+  one lit; two weights on a balance.
+- **Distance, scale, hierarchy:** rings that spread out (`orbit`); nested boxes; a stack of layers
+  (`isometric`); areas that add up (`treemap`).
+- **Change over time:** a stripe per release (`stripes`); a day grid (`calendar`); traces stacked by
+  day (`ridgeline`); branches and merges (`branches`).
+- **Texture and mass:** halftone dots (`halftone`); a field of strokes (`field`); one huge element
+  cropped by the frame (`macro`).
 
 **Surfaces** (`pk.SURFACES`, each tested for text contrast): `night` (dark indigo with a glow),
 `ink` (near black), `paper` (warm off-white), `mint` (pale teal), `blueprint` (engineering blue

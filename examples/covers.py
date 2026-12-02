@@ -1,4 +1,4 @@
-"""Cover gallery: sixteen layouts on seven surfaces, each a made-up post (Example).
+"""Cover gallery: twenty-four layouts on seven surfaces, each a made-up post (Example).
 
     python examples/covers.py [OUTDIR]     # gallery/covers/<name>.png and gallery/covers/sheet.png
 
@@ -14,6 +14,7 @@ import pathlib
 import sys
 
 import numpy as np
+from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangle, Wedge
 from matplotlib.transforms import Affine2D
 
@@ -29,7 +30,7 @@ def tag(ax, s, name: str) -> None:
 
 def panel():
     """The mechanism in a few cards across the frame. For one mechanism you can show side by side
-    (shards, chips, workers, stages). Here one card's queue towers out of the frame."""
+    (partitions, replicas, workers, stages). Here one hot partition's writes tower out of the frame."""
     fig, ax, s = pk.cover_canvas("paper")
     w, h, y0, busy = 26, 26, 12, 2
     xs = [80 - 2 * 31 + 2.5 + k * 31 for k in range(4)]
@@ -38,13 +39,13 @@ def panel():
         ax.add_patch(FancyBboxPatch((cx, y0), w, h, boxstyle="round,pad=0,rounding_size=2",
                                     facecolor=pk.shade(s.bg, 0.4), edgecolor=s.ink if k == busy else s.line,
                                     lw=1.5 if k == busy else 1, zorder=2))  # fmt: skip
-        pk.cover_label(ax, s, cx + w / 2, y0 + 3.5, f"shard {k}", size=9, ha="center",
+        pk.cover_label(ax, s, cx + w / 2, y0 + 3.5, f"partition {k}", size=9, ha="center",
                        color=s.ink if k == busy else s.ink2)  # fmt: skip
         for i in range(0 if k == busy else next(idle)):
             ax.add_patch(FancyBboxPatch((cx + 3, y0 + 8 + i * 4.4), w - 6, 3.2,
                                         boxstyle="round,pad=0,rounding_size=0.9",
                                         facecolor=pk.shade(s.line, -0.08), lw=0, zorder=3))  # fmt: skip
-    # the busy shard's queue: a tower of tiles that leaves the card and the frame
+    # the hot partition's queue: a tower of tiles that leaves the card and the frame
     cx = xs[busy] + w / 2
     n = 20
     for i in range(n):
@@ -64,19 +65,16 @@ def hero_number():
     """One number fills the cover, with its unit as a short label and a small drawing of what it
     counts. For a post whose finding is a ratio or a count the reader will repeat."""
     fig, ax, s = pk.cover_canvas("paper")
-    ax.text(6, 46, "12x", fontsize=205, weight="bold", color=s.ink, fontfamily=pk.SANS,
+    ax.text(6, 46, "9x", fontsize=205, weight="bold", color=s.ink, fontfamily=pk.SANS,
             va="center", ha="left", zorder=2)  # fmt: skip
-    pk.cover_label(ax, s, 10, 14, "fewer compiles", size=14, color=s.ink2)
-    # what the number counts: twelve compiles before, one after
-    for i in range(12):
-        x = 117 + (i % 4) * 8
-        y = 66 - (i // 4) * 8
-        ax.add_patch(FancyBboxPatch((x, y), 5.5, 5.5, boxstyle="round,pad=0,rounding_size=0.8",
-                                    facecolor="none", edgecolor=s.line, lw=1.2, zorder=2))  # fmt: skip
-    ax.add_patch(FancyArrowPatch((131.75, 47), (131.75, 33), arrowstyle="-|>", mutation_scale=10,
-                                 color=s.ink2, lw=1.1, zorder=2))  # fmt: skip
-    ax.add_patch(FancyBboxPatch((128, 20), 7.5, 7.5, boxstyle="round,pad=0,rounding_size=1",
-                                facecolor=s.accent, lw=0, zorder=2))  # fmt: skip
+    pk.cover_label(ax, s, 10, 14, "smaller image", size=14, color=s.ink2)
+    # what the number counts: the old size as an outline, the new one filled, at true area (1/9)
+    side = 36
+    ax.add_patch(FancyBboxPatch((112, 24), side, side, boxstyle="round,pad=0,rounding_size=1.5",
+                                facecolor="none", edgecolor=s.line, lw=1.4, ls=(0, (3, 2)),
+                                zorder=2))  # fmt: skip
+    ax.add_patch(FancyBboxPatch((112, 24), side / 3, side / 3, boxstyle="round,pad=0,rounding_size=1",
+                                facecolor=s.accent, lw=0, zorder=3))  # fmt: skip
     tag(ax, s, "hero number")
     return fig
 
@@ -87,7 +85,7 @@ def split():
     fig, ax, s = pk.cover_canvas("ink")
     left = pk.get_surface("indigo")
     ax.add_patch(Rectangle((0, 0), 80, 90, color=left.bg, zorder=0))
-    # left: one fused block; right: many small ones
+    # left: one joined query; right: one small query per row
     ax.add_patch(FancyBboxPatch((20, 21), 40, 40, boxstyle="round,pad=0,rounding_size=2.5",
                                 facecolor=left.ink, lw=0, zorder=2))  # fmt: skip
     rng = np.random.default_rng(7)
@@ -96,8 +94,8 @@ def split():
             if rng.random() < 0.78:
                 ax.add_patch(Rectangle((100 + i * 3.1, 21 + j * 3.1), 2.2, 2.2, color=s.accent,
                                        zorder=2, alpha=0.55 + 0.45 * rng.random()))  # fmt: skip
-    pk.cover_label(ax, left, 40, 72, "1 program", ha="center", size=13, color=left.ink)
-    pk.cover_label(ax, s, 120, 72, "132 programs", ha="center", size=13, color=s.ink)
+    pk.cover_label(ax, left, 40, 72, "1 query", ha="center", size=13, color=left.ink)
+    pk.cover_label(ax, s, 120, 72, "N+1 queries", ha="center", size=13, color=s.ink)
     tag(ax, s, "split")
     return fig
 
@@ -121,41 +119,38 @@ def field():
 
 def blueprint():
     """A technical drawing with dimension lines. For a post that takes one piece of hardware or
-    one data structure apart."""
+    one data structure apart: here a ring buffer, its slots, and where the two pointers are."""
     fig, ax, s = pk.cover_canvas("blueprint", glow=(80, 45))
     pk.cover_grid(ax, s, step=5, major=4)
-    n, c = 8, 7.6
-    x0, y0 = 80 - n * c / 2, 45 - n * c / 2 - 4
-    for i in range(n):
-        for j in range(n):
-            ax.add_patch(Rectangle((x0 + i * c + 0.9, y0 + j * c + 0.9), c - 1.8, c - 1.8,
-                                   facecolor="none", edgecolor=s.ink, lw=1.1, zorder=3))  # fmt: skip
-    for j in range(n):  # data flowing in from the left and the top
-        y = y0 + j * c + c / 2
-        ax.add_patch(FancyArrowPatch((x0 - 12, y), (x0 - 0.5, y), arrowstyle="-|>", mutation_scale=8,
-                                     color=s.accent, lw=1.1, zorder=3))  # fmt: skip
-    for i in range(n):
-        x = x0 + i * c + c / 2
-        ax.add_patch(FancyArrowPatch((x, y0 + n * c + 12), (x, y0 + n * c + 0.5), arrowstyle="-|>",
-                                     mutation_scale=8, color=s.accent2, lw=1.1, zorder=3))  # fmt: skip
-    top, right = y0 + n * c, x0 + n * c
-    ax.plot([right + 5] * 2, [y0, top], color=s.ink2, lw=0.8, zorder=3)
-    ax.plot([x0, right], [y0 - 5] * 2, color=s.ink2, lw=0.8, zorder=3)
-    for yy in (y0, top):
-        ax.plot([right + 3.5, right + 6.5], [yy, yy], color=s.ink2, lw=0.8, zorder=3)
-    for xx in (x0, right):
-        ax.plot([xx, xx], [y0 - 6.5, y0 - 3.5], color=s.ink2, lw=0.8, zorder=3)
-    pk.cover_label(ax, s, right + 7.5, (y0 + top) / 2, "128", size=10, color=s.ink)
-    pk.cover_label(ax, s, (x0 + right) / 2, y0 - 8.5, "128", size=10, color=s.ink, ha="center")
+    cx, cy, r, n = 80, 45, 30, 16
+    tail, head = 3, 11  # filled slots run from tail to head
+    for k in range(n):
+        a0 = 90 - (k + 1) * 360 / n
+        full = tail <= k < head
+        ax.add_patch(Wedge((cx, cy), r, a0 + 1.2, a0 + 360 / n - 1.2, width=9,
+                           facecolor=s.accent if full else "none", edgecolor=s.ink, lw=1.1,
+                           zorder=3))  # fmt: skip
+    for k, name, col in ((head, "head", s.accent2), (tail, "tail", s.ink)):
+        a = math.radians(90 - k * 360 / n)
+        x1, y1 = cx + (r + 2) * math.cos(a), cy + (r + 2) * math.sin(a)
+        x2, y2 = cx + (r + 12) * math.cos(a), cy + (r + 12) * math.sin(a)
+        ax.add_patch(FancyArrowPatch((x2, y2), (x1, y1), arrowstyle="-|>", mutation_scale=10,
+                                     color=col, lw=1.3, zorder=4))  # fmt: skip
+        pk.cover_label(ax, s, x2 + 2.5 * math.cos(a), y2 + 2.5 * math.sin(a), name, size=10,
+                       ha="left" if math.cos(a) >= 0 else "right", color=s.ink)  # fmt: skip
+    ax.plot([cx - r, cx + r], [cy - r - 6] * 2, color=s.ink2, lw=0.8, zorder=3)
+    for x in (cx - r, cx + r):
+        ax.plot([x, x], [cy - r - 7.5, cy - r - 4.5], color=s.ink2, lw=0.8, zorder=3)
+    pk.cover_label(ax, s, cx, cy - r - 9.5, "16 slots x 4 KiB", size=10, ha="center", color=s.ink)
     tag(ax, s, "blueprint")
     return fig
 
 
 def isometric():
-    """Objects in isometric view. For layers, memory hierarchies, stacks of chips: things with a
-    physical arrangement."""
+    """Objects in isometric view. For layers, stacks, hierarchies: things with an arrangement.
+    Here a container image: a big base, a thinner layer of dependencies, the app on top."""
     fig, ax, s = pk.cover_canvas("mint")
-    layers = [("HBM", 34, 10, s.accent2), ("VMEM", 21, 8, s.accent), ("vregs", 10, 5, pk.shade(s.accent, -0.35))]
+    layers = [("base image", 34, 10, s.accent2), ("deps", 21, 8, s.accent), ("app", 10, 5, pk.shade(s.accent, -0.35))]
     y, cx = 11, 68  # the stack and its labels together sit on the center
     for k, (name, w, h, col) in enumerate(layers):
         pk.iso_box(ax, cx, y, w, w, h, top=pk.shade(col, 0.35), left=pk.shade(col, -0.1),
@@ -170,8 +165,8 @@ def isometric():
 
 
 def macro():
-    """One element shown huge and cropped by the frame. For a single measurement (a utilization, a
-    share of time) that should feel big."""
+    """One element shown huge and cropped by the frame. For a single measurement (a hit rate, a
+    utilization, a share of time) that should feel big."""
     fig, ax, s = pk.cover_canvas("night", glow=(110, 45))
     cx, cy, r = 112, 45, 70
     ax.add_patch(Wedge((cx, cy), r, 90 - 0.97 * 360, 90, width=15, color=s.accent, zorder=2))
@@ -183,7 +178,7 @@ def macro():
                 [cy + r1 * math.sin(a), cy + r2 * math.sin(a)], color=s.ink2, lw=1, zorder=2)  # fmt: skip
     ax.text(cx, cy + 3, "97%", fontsize=72, weight="bold", color=s.ink, fontfamily=pk.SANS,
             ha="center", va="center", zorder=4)  # fmt: skip
-    pk.cover_label(ax, s, cx, cy - 12, "of the step, busy", size=12, ha="center")
+    pk.cover_label(ax, s, cx, cy - 12, "of reads served from cache", size=12, ha="center")
     tag(ax, s, "macro")
     return fig
 
@@ -192,10 +187,10 @@ def type_only():
     """Type as the image: a word or line from the material itself (an error, a flag, a log line),
     oversized and bleeding off the frame. Never the post's title."""
     fig, ax, s = pk.cover_canvas("signal")
-    ax.text(-3, -14, "OOM", fontsize=250, weight="bold", color=s.line, fontfamily=pk.SANS,
+    ax.text(-3, -14, "429", fontsize=250, weight="bold", color=s.line, fontfamily=pk.SANS,
             ha="left", va="baseline", zorder=1)  # fmt: skip
-    for i, line in enumerate(["step 0   compile   ok", "step 0   allocate  17.2G / 16.0G",
-                              "RESOURCE_EXHAUSTED"]):  # fmt: skip
+    for i, line in enumerate(["GET /search   200   41 ms", "GET /search   200   38 ms",
+                              "GET /search   429   rate limited"]):  # fmt: skip
         pk.cover_label(ax, s, 10, 78 - i * 6, line, size=12, color=s.ink if i == 2 else s.ink2)
     tag(ax, s, "type")
     return fig
@@ -384,8 +379,174 @@ def outlier():
     return fig
 
 
+def contour():
+    """Topographic lines with one path across them. For a search over settings, an optimizer on a
+    loss surface, a route that avoids the peaks: the terrain is the problem, the path the answer."""
+    fig, ax, s = pk.cover_canvas("paper")
+    x, y = np.meshgrid(np.linspace(0, 160, 320), np.linspace(0, 90, 180))
+    z = (np.exp(-(((x - 46) / 26) ** 2 + ((y - 58) / 20) ** 2)) * 1.0
+         + np.exp(-(((x - 112) / 22) ** 2 + ((y - 30) / 18) ** 2)) * 0.8
+         - np.exp(-(((x - 128) / 16) ** 2 + ((y - 68) / 12) ** 2)) * 0.7)  # fmt: skip
+    ax.contour(x, y, z, levels=22, colors=s.line, linewidths=1, zorder=1)
+    path_x = np.linspace(14, 128, 80)
+    path_y = 20 + 48 * ((path_x - 14) / 114) ** 1.6 + 6 * np.sin(path_x / 11)
+    ax.plot(path_x, path_y, color=s.accent, lw=2.4, zorder=3)
+    for px, py in zip(path_x[::10], path_y[::10]):
+        ax.add_patch(Circle((px, py), 1.1, color=s.accent, lw=0, zorder=4))
+    ax.add_patch(Circle((128, 68), 2.2, facecolor=s.bg, edgecolor=s.accent, lw=2, zorder=4))
+    tag(ax, s, "contour")
+    return fig
+
+
+def orbit():
+    """Rings at growing distance from a center. For tiers that get slower or larger as they move
+    out (registers to disk, a region to the far side of the world), or reach and audience."""
+    fig, ax, s = pk.cover_canvas("night", glow=(40, 45))
+    cx, cy = 22, 45
+    radii = [8, 15, 26, 44, 72, 112]  # each ring farther out than a linear step would put it
+    for k, r in enumerate(radii):
+        ax.add_patch(Circle((cx, cy), r, facecolor="none", edgecolor=s.line, lw=1.1, zorder=2))
+        a = math.radians(30 - k * 6)
+        on = k == 4
+        ax.add_patch(Circle((cx + r * math.cos(a), cy + r * math.sin(a)), 2.4 if on else 1.4,
+                            color=s.accent if on else s.ink2, lw=0, zorder=3))  # fmt: skip
+    ax.add_patch(Circle((cx, cy), 3.2, color=s.ink, lw=0, zorder=3))
+    tag(ax, s, "orbit")
+    return fig
+
+
+def treemap():
+    """Areas that add up to a whole, one of them much bigger. For what fills a bundle, a disk, a
+    budget, a step: the area is the share, so the big block needs no number."""
+    fig, ax, s = pk.cover_canvas("mint")
+    x0, y0, w, h, g = 8, 8, 144, 74, 1.2
+
+    def box(x, y, bw, bh, on=False):
+        ax.add_patch(FancyBboxPatch((x + g / 2, y + g / 2), bw - g, bh - g,
+                                    boxstyle="round,pad=0,rounding_size=1.2",
+                                    facecolor=s.accent if on else pk.shade(s.line, 0.2),
+                                    lw=0, zorder=2))  # fmt: skip
+
+    big = w * 0.58
+    box(x0, y0, big, h, on=True)  # one dependency, more than half the bundle
+    box(x0 + big, y0 + h * 0.55, w * 0.42, h * 0.45)
+    box(x0 + big, y0 + h * 0.3, w * 0.42 * 0.6, h * 0.25)
+    box(x0 + big + w * 0.42 * 0.6, y0 + h * 0.3, w * 0.42 * 0.4, h * 0.25)
+    small = [0.3, 0.25, 0.2, 0.15, 0.1]  # the long tail along the bottom
+    for i, f in enumerate(small):
+        box(x0 + big + w * 0.42 * sum(small[:i]), y0, w * 0.42 * f, h * 0.3)
+    pk.cover_label(ax, s, x0 + 5, y0 + h - 6, "one dependency", size=12, ha="left", color=s.bg)
+    tag(ax, s, "treemap")
+    return fig
+
+
+def ridgeline():
+    """Stacked traces, one per day (or run, or host), overlapping like a mountain range. For a
+    pattern that repeats with one that breaks it: a daily load curve and the night it spiked."""
+    fig, ax, s = pk.cover_canvas("ink")
+    xs = np.linspace(14, 146, 300)
+    rng = np.random.default_rng(21)
+    n = 22
+    for k in range(n):
+        base = 10 + k * 3.1
+        daily = np.exp(-(((xs - 80) / 26) ** 2)) * 7 + rng.normal(0, 0.25, xs.size).cumsum() * 0.05
+        spike = k == 7
+        if spike:
+            daily = daily + np.exp(-(((xs - 118) / 2.5) ** 2)) * 26
+        ys = base + np.clip(daily, 0, None)
+        z = n - k
+        ax.fill_between(xs, base, ys, color=s.bg, lw=0, zorder=z)
+        ax.plot(xs, ys, color=s.accent if spike else s.ink2, lw=1.8 if spike else 1.1, zorder=z)
+    tag(ax, s, "ridgeline")
+    return fig
+
+
+def branches():
+    """Lines that split off and merge back, like a git history. For branches, forks, retries,
+    parallel work that has to come together; one branch never makes it back."""
+    fig, ax, s = pk.cover_canvas("mint")
+    y0 = 45
+    ax.plot([8, 152], [y0, y0], color=s.ink, lw=2.4, zorder=2)
+
+    def curve(xa, ya, xb, yb):
+        xs = np.linspace(xa, xb, 50)
+        t = (xs - xa) / (xb - xa)
+        return xs, ya + (yb - ya) * (3 * t**2 - 2 * t**3)
+
+    for xa, xb, off, col, merged in ((18, 70, 18, s.accent2, True), (40, 96, -16, s.ink2, True),
+                                     (78, 136, 26, s.ink2, True), (100, 150, -24, s.accent, False)):  # fmt: skip
+        xs, ys = curve(xa, y0, xa + 12, y0 + off)
+        ax.plot(xs, ys, color=col, lw=2, zorder=2)
+        end = xb - 12 if merged else xb
+        ax.plot([xa + 12, end], [y0 + off] * 2, color=col, lw=2, zorder=2)
+        for cx in np.arange(xa + 16, end, 9):
+            ax.add_patch(Circle((cx, y0 + off), 1.5, facecolor=s.bg, edgecolor=col, lw=1.6, zorder=3))
+        if merged:
+            xs, ys = curve(xb - 12, y0 + off, xb, y0)
+            ax.plot(xs, ys, color=col, lw=2, zorder=2)
+        else:
+            ax.add_patch(Circle((end, y0 + off), 2.2, color=col, lw=0, zorder=3))
+    for cx in np.arange(12, 152, 9):
+        ax.add_patch(Circle((cx, y0), 1.7, facecolor=s.bg, edgecolor=s.ink, lw=1.8, zorder=3))
+    tag(ax, s, "branches")
+    return fig
+
+
+def calendar():
+    """A year of days as a grid of squares. For something that happens on some days (deploys,
+    incidents, commits): the streak or the gap is the story."""
+    fig, ax, s = pk.cover_canvas("paper")
+    cols, big = 26, 5.76  # half a year of weeks, squares big enough to fill the frame
+    x0, y0 = 80 - cols * big / 2, 45 - 7 * big / 2
+    rng = np.random.default_rng(17)
+    for wk in range(cols):
+        for d in range(7):
+            k = wk * 7 + d
+            quiet = 58 <= k < 90  # a month with nothing
+            v = 0 if quiet else rng.choice([0, 0, 1, 1, 2, 3])
+            col = pk.shade(s.line, 0.3) if v == 0 else pk.shade(s.accent, 0.6 - 0.25 * v)
+            ax.add_patch(FancyBboxPatch((x0 + wk * big + 0.5, y0 + (6 - d) * big + 0.5), big - 1, big - 1,
+                                        boxstyle="round,pad=0,rounding_size=0.9", facecolor=col,
+                                        lw=0, zorder=2))  # fmt: skip
+    tag(ax, s, "calendar")
+    return fig
+
+
+def stripes():
+    """One vertical stripe per release (or day, or run), colored by a measurement. For a long trend
+    told without axes, in the manner of warming stripes: the color drifts, then jumps."""
+    fig, ax, s = pk.cover_canvas("ink")
+    n = 48
+    rng = np.random.default_rng(3)
+    vals = np.clip(np.linspace(0.15, 0.55, n) + rng.normal(0, 0.06, n), 0, 1)
+    vals[34:] = np.clip(vals[34:] + 0.35, 0, 1)  # the release where it jumped
+    cmap = LinearSegmentedColormap.from_list("cool_hot", [pk.shade(s.accent2, -0.1), s.line, s.accent])
+    w = 160 / n
+    for i, v in enumerate(vals):
+        ax.add_patch(Rectangle((i * w, 0), w + 0.05, 90, color=cmap(v), lw=0, zorder=1))
+    tag(ax, s, "stripes")
+    return fig
+
+
+def halftone():
+    """A field of dots whose size carries a quantity. For density, heat, load or attention over an
+    area, drawn as print halftone: a soft shape appears out of plain dots."""
+    fig, ax, s = pk.cover_canvas("signal")
+    step = 3.2
+    for x in np.arange(step / 2, 160, step):
+        for y in np.arange(step / 2, 90, step):
+            d = math.hypot((x - 96) / 50, (y - 46) / 38)
+            v = max(0.0, 1 - d) ** 1.2 + 0.08
+            r = step * 0.48 * min(v, 1)
+            if r > 0.2:
+                ax.add_patch(Circle((x, y), r, color=s.ink, lw=0, zorder=2))
+    tag(ax, s, "halftone")
+    return fig
+
+
 COVERS = [panel, hero_number, split, field, blueprint, isometric, macro, type_only,
-          flow, timeline, waffle, graph, zoom, converge, ruler, outlier]
+          flow, timeline, waffle, graph, zoom, converge, ruler, outlier,
+          contour, orbit, treemap, ridgeline, branches, calendar, stripes, halftone]
 
 
 def render_all(out=OUT) -> list[str]:

@@ -232,9 +232,10 @@ and renders both themes; `python examples/render_all.py --readme` rebuilds every
 Post covers (1600 x 900, one image, no dark pair) drawn with `pk.cover_canvas`, `pk.cover_label`
 and `pk.save_cover`, on seven surfaces in `pk.SURFACES` (`night`, `ink`, `paper`, `mint`,
 `blueprint`, `indigo`, `signal`; each tested for text contrast). [examples/covers.py](examples/covers.py)
-has sixteen layouts, each a made-up post: `panel`, `hero_number`, `split`, `field`, `blueprint`,
-`isometric`, `macro`, `type_only`, `flow`, `timeline`, `waffle`, `graph`, `zoom`, `converge`,
-`ruler` and `outlier`. A cover carries no title: the title is printed next to it on the post, on cards and in
+has twenty-four layouts, each a made-up post on a different subject: `panel`, `hero_number`,
+`split`, `field`, `blueprint`, `isometric`, `macro`, `type_only`, `flow`, `timeline`, `waffle`,
+`graph`, `zoom`, `converge`, `ruler`, `outlier`, `contour`, `orbit`, `treemap`, `ridgeline`,
+`branches`, `calendar`, `stripes` and `halftone`. A cover carries no title: the title is printed next to it on the post, on cards and in
 link previews, so the cover draws the idea instead. `pk.contact_sheet(paths, out, title=...)` puts
 candidates side by side, marked A, B, C, with a row of card-size thumbnails, each with the post's
 title under it the way a card shows it, which is how they are compared.
@@ -243,7 +244,7 @@ title under it the way a card shows it, which is how they are compared.
 python examples/covers.py      # gallery/covers/<layout>.png and gallery/covers/sheet.png
 ```
 
-![Sixteen cover layouts on seven surfaces, none with a title](gallery/covers/sheet.png)
+![Twenty-four cover layouts on seven surfaces, none with a title](gallery/covers/sheet.png)
 
 ## Design rules
 
