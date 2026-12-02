@@ -196,12 +196,13 @@ def save_cover(fig, path) -> str:
 
 
 def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True,
-                  title: str | None = None) -> str:  # fmt: skip
+                  title: str | None = None, letters: bool = True) -> str:  # fmt: skip
     """Put cover candidates side by side to compare them, with a row of thumbnails about 390 px
     wide (the size of a home-page card or a link preview) under them when ``thumbs`` is true.
 
     ``title`` (the post's title) is set under each thumbnail, the way a card or a link preview
-    shows it, so you judge the cover next to the words the reader sees with it.
+    shows it, so you judge the cover next to the words the reader sees with it. ``letters`` marks
+    the candidates A, B, C... so they can be picked by letter.
     """
     import matplotlib.image as mpimg
 
@@ -228,6 +229,10 @@ def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True,
         a = fig.add_axes((x / width, y / height, cell_w / width, cell_w * 9 / 16 / height))
         a.imshow(im)
         a.axis("off")
+        if letters:
+            a.text(0.018, 0.965, chr(65 + i), transform=a.transAxes, fontsize=9, weight="bold",
+                   color="#16161a", fontfamily=SANS, ha="left", va="top", zorder=10,
+                   bbox={"boxstyle": "round,pad=0.35", "facecolor": "#ffffff", "lw": 0})  # fmt: skip
     base = height - rows * (cell_w * 9 / 16 + gap) - gap
     for i, im in enumerate(imgs if thumbs else []):
         r, c = divmod(i, tcols)

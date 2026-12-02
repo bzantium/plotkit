@@ -153,7 +153,8 @@ not for the post's title.
 - **Keep the accent and every label inside 8 units of the edges**, and the focal point inside the
   middle 80% of the width, where narrow cards may crop.
 
-**Pick the layout from the post's one idea**, not from the last post:
+**Pick the layout from the post's one idea**, not from the last post. Sixteen layouts in
+`examples/covers.py`, all drawn without a title:
 
 | The idea is | Layout | Function |
 |---|---|---|
@@ -165,6 +166,42 @@ not for the post's title.
 | Things with a physical arrangement (layers, memory, chips) | isometric objects | `isometric` |
 | One measurement that should feel big | one element huge, cropped by the frame | `macro` |
 | A failure, an error, a flag | a line from the material in oversized type, off the frame | `type_only` |
+| A bottleneck, a queue, a choke point | a channel that narrows, a crowd before it, a trickle after | `flow` |
+| Time lost between pieces of work (launches, stalls, idle) | lanes of the same work, one solid, the others chopped by gaps | `timeline` |
+| A share the reader should count | 100 units, the share filled | `waffle` |
+| Routing, dependencies, a call graph | nodes and edges, one path lit | `graph` |
+| A detail that only shows up close | a long strip, one stretch magnified | `zoom` |
+| Runs that agree, settings that don't matter (or one change that splits them) | many paths ending in one point (or leaving it) | `converge` |
+| Before and after, or two sizes | two bars at true scale on one ruler | `ruler` |
+| The one that didn't fit (a slow request, a hot chip, a bad run) | a cloud of points and one far away | `outlier` |
+
+The layouts are starting points, not templates to fill. Two can combine (a `zoom` into a
+`timeline`, a `ruler` on the `blueprint` surface), and an idea that fits none of them gets its own
+drawing in the same spirit: the real object, one accent, no title.
+
+### Ideas by kind of relation
+
+Before drawing, write five or six one-line picture ideas for the post's relation, then draw the
+three that differ most. These are prompts for that list, not answers; the post's own objects (its
+chips, tokens, programs) always beat a generic shape.
+
+- **A ratio or a count** (12x, 438 programs, 300 of 8,192): the number huge with a small drawing
+  of what it counts; units out of a hundred (`waffle`); the same thing cut into that many pieces;
+  one lit cell in a grid of the real size; two bars on one ruler.
+- **Before and after:** two strips at true scale (`ruler`); the same object drawn twice, once
+  crowded and once clean; one shape shrinking along a row; a `split` with the two states.
+- **One of many is different:** one card's queue towering (`panel`); one point far from the cloud
+  (`outlier`); one region of a pattern behaving differently (`field`); one lit path (`graph`).
+- **Where time goes:** lanes with gaps (`timeline`); a stacked strip of the step with one segment
+  in accent; a clock face or ring with the share (`macro`).
+- **A flow that jams:** a narrowing channel (`flow`); a conveyor of tiles piling up at one station;
+  a fan-in of edges into one node.
+- **Structure and hardware:** a cutaway with dimensions (`blueprint`); layers lifted apart
+  (`isometric`); one unit magnified out of a long row (`zoom`).
+- **Agreement or divergence:** many lines meeting (`converge`); the same curves overlapping
+  exactly, with one apart.
+- **A failure:** the literal error line in oversized type (`type_only`); a bar crossing a limit
+  line; a stack that topples off the frame.
 
 **Surfaces** (`pk.SURFACES`, each tested for text contrast): `night` (dark indigo with a glow),
 `ink` (near black), `paper` (warm off-white), `mint` (pale teal), `blueprint` (engineering blue
@@ -183,8 +220,11 @@ any surface. Use the surface's own colors (`s.ink`, `s.ink2`, `s.line`, `s.accen
 - **Caption test:** `image_alt` describes the drawing in one sentence, and that sentence states the
   idea.
 - **Vary it.** Don't reuse the previous post's layout and surface; look at the blog's latest covers
-  first. Show two or three candidates that differ in layout and surface, not three versions of one
-  layout, on one `contact_sheet`.
+  first.
+- **Show three candidates** that differ in layout and surface, not three versions of one layout, on
+  one `contact_sheet(..., title=...)`: it marks them A, B, C, so the user can answer with a letter.
+  Say which one you recommend and why, in one line each. The ones not chosen stay in the repo next
+  to the chosen one; they often feed the next post's cover.
 - **Placeholder numbers say so.** A drawn number that isn't a result is labeled "example".
 
 ## Rules (from the dataviz guidance; plotkit's marks already follow them)
