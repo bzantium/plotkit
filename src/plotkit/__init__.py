@@ -53,6 +53,7 @@ from .marks import (
     tile,
     value_label,
 )
+from .animate import Animated, animate, beat, ease, mix, render_animation
 from .cover import (
     SURFACES,
     Surface,
@@ -94,6 +95,7 @@ register_colormaps()
 __version__ = "0.4.0"
 
 __all__ = [
+    "Animated", "animate", "beat", "ease", "mix", "render_animation",
     "CONTEXTS", "DARK", "LIGHT", "SIZES", "MONO", "SANS", "SURFACES", "THEMES", "Rendered",
     "Surface", "Theme", "contact_sheet", "cover_canvas", "cover_glow", "cover_grid", "cover_label",
     "cover_message", "cover_title", "get_surface", "iso_box", "save_cover", "shade",
