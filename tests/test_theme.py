@@ -316,4 +316,4 @@ def test_deprecated_figsize_and_dot_area():
 def test_version():
     import importlib.metadata
 
-    assert pk.__version__ == "0.3.0" == importlib.metadata.version("plotkit")
+    assert pk.__version__ == "0.4.0" == importlib.metadata.version("plotkit")

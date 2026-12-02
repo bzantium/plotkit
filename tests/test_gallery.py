@@ -26,7 +26,7 @@ def test_example_renders_both_themes(name, tmp_path):
 
 
 def test_every_example_is_listed():
-    scripts = {p.stem for p in EXAMPLES.glob("*.py")} - {"_common", "render_all", "covers"}
+    scripts = {p.stem for p in EXAMPLES.glob("*.py")} - {"_common", "render_all", "covers", "animation"}
     assert scripts == set(render_all.EXAMPLES)
 
 

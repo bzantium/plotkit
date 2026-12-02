@@ -53,6 +53,7 @@ from .marks import (
     tile,
     value_label,
 )
+from .animate import Animated, animate, beat, ease, mix, render_animation
 from .cover import (
     SURFACES,
     Surface,
@@ -61,6 +62,7 @@ from .cover import (
     cover_glow,
     cover_grid,
     cover_label,
+    cover_message,
     cover_title,
     get_surface,
     iso_box,
@@ -90,12 +92,13 @@ from .theme import (
 register_fonts()
 register_colormaps()
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
+    "Animated", "animate", "beat", "ease", "mix", "render_animation",
     "CONTEXTS", "DARK", "LIGHT", "SIZES", "MONO", "SANS", "SURFACES", "THEMES", "Rendered",
     "Surface", "Theme", "contact_sheet", "cover_canvas", "cover_glow", "cover_grid", "cover_label",
-    "cover_title", "get_surface", "iso_box", "save_cover", "shade",
+    "cover_message", "cover_title", "get_surface", "iso_box", "save_cover", "shade",
     "band", "bar", "bar_width", "bare_axes", "boundaries", "callouts", "canvas", "category_axis",
     "color_rc", "colorbar", "contrast", "current", "dot", "end_label_at", "finalize", "figure", "footer", "fs", "get_theme", "header", "heatmap",
     "is_numeric", "label_inside", "legend", "line", "new_figure", "panel_title", "pt", "px", "range_dot", "register_fonts",

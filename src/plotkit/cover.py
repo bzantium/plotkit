@@ -18,12 +18,13 @@ from __future__ import annotations
 
 import math
 import pathlib
+import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
 from matplotlib.colors import to_rgb
-from matplotlib.patches import Polygon
+from matplotlib.patches import Polygon, Rectangle
 
 from .marks import new_figure
 from .theme import MONO, SANS
@@ -119,7 +120,10 @@ def cover_title(
     color: str | None = None,
     leading: float = 1.08,
 ) -> float:
-    """Set a bold title (one string per line) with an optional mono subtitle under it.
+    """Set large bold type (one string per line) with an optional mono line under it.
+
+    For type that is part of the drawing. Not for the post's title: the title is printed next to the
+    cover on the post, on cards and in link previews, so a cover doesn't repeat it.
 
     ``y`` is the vertical center of the title block. Returns the vertical center of the subtitle (or
     of the last title line), so other elements can be placed under it.
@@ -137,6 +141,22 @@ def cover_title(
     ax.text(x, sy, sub, fontsize=max(size * 0.3, 9), color=s.ink2, fontfamily=MONO, ha=align,
             va="center", zorder=5)  # fmt: skip
     return sy
+
+
+def cover_message(ax, s: Surface, x: float, y: float, text: str, size: float = 20, color=None,
+                  box: bool = False, **kw) -> None:  # fmt: skip
+    """The cover's one message: a short line (or two, split with \\n) that says what the drawing
+    shows, such as "1 program against 438". Not the post's title: that is printed next to the cover.
+
+    20 pt (the default; 15 at the least) still reads on a home-page card. ``box`` puts the surface color behind the text, for a message
+    set over a busy pattern.
+    """
+    kw.setdefault("va", "center")
+    kw.setdefault("ha", "left")
+    if box:
+        kw["bbox"] = {"boxstyle": "round,pad=0.5,rounding_size=0.3", "facecolor": s.bg, "lw": 0}
+    ax.text(x, y, text, fontsize=size, weight="bold", color=color or s.ink, fontfamily=SANS,
+            linespacing=1.2, zorder=6, **kw)  # fmt: skip
 
 
 def cover_label(ax, s: Surface, x: float, y: float, text: str, size: float = 9, color=None,
@@ -191,9 +211,16 @@ def save_cover(fig, path) -> str:
     return str(path)
 
 
-def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True) -> str:
+def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True,
+                  title: str | Sequence[str] | None = None, letters: bool = True) -> str:  # fmt: skip
     """Put cover candidates side by side to compare them, with a row of thumbnails about 390 px
-    wide (the size of a home-page card or a link preview) under them when ``thumbs`` is true."""
+    wide (the size of a home-page card or a link preview) under them when ``thumbs`` is true.
+
+    ``title`` (the post's title) is set under each thumbnail, the way a card or a link preview
+    shows it, so you judge the cover next to the words the reader sees with it (a list gives one
+    title per cover, as in the gallery). ``letters`` marks
+    the candidates A, B, C... so they can be picked by letter.
+    """
     import matplotlib.image as mpimg
 
     imgs = [mpimg.imread(p) for p in paths]
@@ -203,7 +230,18 @@ def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True)
     width = max(cols * cell_w + (cols + 1) * gap, 2 * thumb_w + 3 * gap)
     tcols = max(1, int((width - gap) // (thumb_w + gap)))
     trows = math.ceil(len(imgs) / tcols) if thumbs else 0
-    height = rows * (cell_w * 9 / 16 + gap) + gap + trows * (thumb_w * 9 / 16 + gap)
+    # the title under each thumbnail, wrapped to the card's width (two lines at most, as cards clamp)
+    titles = [title] * len(imgs) if isinstance(title, str) else list(title or [])
+
+    def wrap(text):
+        lines = textwrap.wrap(text, 44)
+        if len(lines) > 2:
+            lines = [lines[0], lines[1][:41].rstrip() + "..."]
+        return lines
+
+    wrapped = [wrap(x) for x in titles]
+    cap = 0.12 + 0.13 * max((len(w) for w in wrapped), default=0) if titles else 0.0
+    height = rows * (cell_w * 9 / 16 + gap) + gap + trows * (thumb_w * 9 / 16 + cap + gap)
     fig = new_figure((width, height))
     fig.patch.set_facecolor("#808080")
     for i, im in enumerate(imgs):
@@ -213,14 +251,25 @@ def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True)
         a = fig.add_axes((x / width, y / height, cell_w / width, cell_w * 9 / 16 / height))
         a.imshow(im)
         a.axis("off")
+        if letters:
+            a.text(0.018, 0.965, chr(65 + i), transform=a.transAxes, fontsize=9, weight="bold",
+                   color="#16161a", fontfamily=SANS, ha="left", va="top", zorder=10,
+                   bbox={"boxstyle": "round,pad=0.35", "facecolor": "#ffffff", "lw": 0})  # fmt: skip
     base = height - rows * (cell_w * 9 / 16 + gap) - gap
     for i, im in enumerate(imgs if thumbs else []):
         r, c = divmod(i, tcols)
         x = gap + c * (thumb_w + gap)
-        y = base - (r + 1) * (thumb_w * 9 / 16 + gap) + gap
+        y = base - (r + 1) * (thumb_w * 9 / 16 + cap + gap) + gap + cap
         a = fig.add_axes((x / width, y / height, thumb_w / width, thumb_w * 9 / 16 / height))
         a.imshow(im)
         a.axis("off")
+        if titles:
+            fig.patches.append(Rectangle((x / width, (y - cap) / height), thumb_w / width,
+                                         cap / height, transform=fig.transFigure,
+                                         facecolor="#ffffff", lw=0))  # fmt: skip
+            fig.text((x + 0.06) / width, (y - cap / 2) / height, "\n".join(wrapped[i]), fontsize=6.5,
+                     weight="bold", color="#16161a", fontfamily=SANS, va="center",
+                     linespacing=1.25)  # fmt: skip
     out = pathlib.Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=200, facecolor="#808080")

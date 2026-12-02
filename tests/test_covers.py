@@ -67,3 +67,27 @@ def test_contact_sheet_thumbs_are_card_size(cols, tmp_path, monkeypatch):
     monkeypatch.setattr("matplotlib.figure.Figure.add_axes", spy)
     pk.contact_sheet(paths, tmp_path / "sheet.png", cols=cols)
     assert widths[-1] == pytest.approx(390)
+
+
+def test_contact_sheet_title_adds_a_caption_row(tmp_path):
+    paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.COVERS[:2]]
+    plain = Image.open(pk.contact_sheet(paths, tmp_path / "a.png")).size
+    titled = Image.open(pk.contact_sheet(paths, tmp_path / "b.png", title="A Post Title")).size
+    assert titled[0] == plain[0] and titled[1] > plain[1]
+    long = "A Much Longer Post Title That Would Run Past the Edge of One Card Thumbnail " * 2
+    longer = Image.open(pk.contact_sheet(paths, tmp_path / "c.png", title=long)).size
+    assert longer[0] == plain[0] and longer[1] > titled[1]
+
+
+def test_cover_message_box_and_size(tmp_path):
+    fig, ax, s = pk.cover_canvas("ink")
+    pk.cover_message(ax, s, 10, 78, "one page,\nmany round trips", box=True)
+    text = ax.texts[-1]
+    assert text.get_fontsize() == 20 and text.get_bbox_patch() is not None
+    assert Image.open(pk.save_cover(fig, tmp_path / "c.png")).size == (1600, 900)
+
+
+def test_contact_sheet_takes_one_title_per_cover(tmp_path):
+    paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.COVERS[:2]]
+    out = pk.contact_sheet(paths, tmp_path / "s.png", title=["First Post", "Second Post"])
+    assert Image.open(out).size[0] > 1600

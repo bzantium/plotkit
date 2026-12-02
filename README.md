@@ -9,7 +9,7 @@ markers and bars with a rounded data end.
 ## Install
 
 ```bash
-pip install "git+https://github.com/bzantium/plotkit@v0.3.0"   # pin a tag
+pip install "git+https://github.com/bzantium/plotkit@v0.4.0"   # pin a tag
 ```
 
 Python 3.11+, matplotlib and numpy. The Geist fonts ship inside the package; nothing to install.
@@ -229,18 +229,38 @@ and renders both themes; `python examples/render_all.py --readme` rebuilds every
 
 ## Covers
 
-Post covers (1600 x 900, one image, no dark pair) drawn with `pk.cover_canvas`, `pk.cover_title`
+Post covers (1600 x 900, one image, no dark pair) drawn with `pk.cover_canvas`, `pk.cover_label`
 and `pk.save_cover`, on seven surfaces in `pk.SURFACES` (`night`, `ink`, `paper`, `mint`,
 `blueprint`, `indigo`, `signal`; each tested for text contrast). [examples/covers.py](examples/covers.py)
-has eight layouts, each a made-up post: `panel`, `hero_number`, `split`, `field`, `blueprint`,
-`isometric`, `macro` and `type_only`. `pk.contact_sheet(paths, out)` puts candidates side by side
-with a row of card-size thumbnails, which is how they are compared.
+has twenty-four layouts, each a made-up post on a different subject: `panel`, `hero_number`,
+`split`, `field`, `blueprint`, `isometric`, `macro`, `type_only`, `flow`, `timeline`, `waffle`,
+`graph`, `zoom`, `converge`, `ruler`, `outlier`, `contour`, `orbit`, `treemap`, `ridgeline`,
+`branches`, `calendar`, `stripes` and `halftone`. A cover carries no title: the title is printed next to it on the post, on cards and in
+link previews, so the cover draws the idea and carries one short message instead
+(`pk.cover_message`, such as "one page, 101 round trips"). `pk.contact_sheet(paths, out, title=...)` puts
+candidates side by side, marked A, B, C, with a row of card-size thumbnails, each with the post's
+title under it the way a card shows it, which is how they are compared.
 
 ```bash
 python examples/covers.py      # gallery/covers/<layout>.png and gallery/covers/sheet.png
 ```
 
-![Eight cover layouts on seven surfaces, with card-size thumbnails below](gallery/covers/sheet.png)
+![Twenty-four cover layouts on seven surfaces, each with one message and no title, with card thumbnails under made-up post titles](gallery/covers/sheet.png)
+
+## Animations
+
+`pk.animate(fn, name, outdir, alt=..., frames=...)` renders a short looping animation per theme:
+`name.mp4` (H.264), `name.webm` (VP9) and `name.png`, the last frame, which is the poster and the
+still for READMEs, link previews and readers who ask for reduced motion. `fn` returns
+`(fig, update)`: build the figure once, then `update(i)` moves the artists for frame `i`. Needs
+ffmpeg on PATH. [examples/animation.py](examples/animation.py) races the same jobs run one after
+another and pipelined on one clock:
+
+```bash
+python examples/animation.py   # gallery/animation/pipeline{,-dark}.{mp4,webm,png}
+```
+
+![Three three-stage jobs: run one after another they take 36 clock units; pipelined, the stages overlap and the same jobs finish in 20 (example)](gallery/animation/pipeline.png)
 
 ## Design rules
 
