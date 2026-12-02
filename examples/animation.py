@@ -3,8 +3,8 @@
     python examples/animation.py [OUTDIR]   # gallery/animation/pipeline{,-dark}.{mp4,webm,png}
 
 The pattern to copy: build the figure once, return (fig, update), and move artists in update(i).
-Both sides share one clock, and an elapsed-time bar per side ends where that side finishes, so the
-last frame (the poster) holds the conclusion for anyone who doesn't see it move.
+Both sides share one clock and one scale, and each stage fills, eased, in its own slot, so the last
+frame (the poster) shows where each schedule ends for anyone who doesn't see it move.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ def pipeline():
     total = max(e for *_, e in schedule(False))
     x0, x1 = 14, 98
     unit = (x1 - x0) / total
-    colors = [t.blue, t.orange, t.aqua]  # at most three hues
+    colors = [t.blue, t.aqua, t.gray]  # work keeps its own colors; the accent is not for areas
     rows = []
     for k, (name, piped, y0) in enumerate([("one after another", False, 6.2), ("pipelined", True, 1.6)]):
         ax.text(2, y0 + 2.6, name, fontsize=pk.fs(10), weight="semibold", color=t.ink)

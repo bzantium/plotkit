@@ -1,5 +1,6 @@
 """pk.animate: per-theme videos plus a poster of the last frame, and the snippets."""
 
+import pathlib
 import shutil
 import subprocess
 
@@ -81,3 +82,31 @@ def test_easing():
     assert pk.mix("#000000", "#ffffff", 0.5) == (0.5, 0.5, 0.5)
     with pytest.raises(ValueError):
         pk.ease(0.5, "bounce")
+
+
+def test_dotted_name_and_odd_height(tmp_path):
+    def fn():
+        fig, ax = pk.canvas("diagram", height=1.15, title="Odd height")
+        (dot,) = ax.plot([0], [0], "o")
+        return fig, lambda i: dot.set_data([i], [0])
+
+    a = pk.animate(fn, "fig.v2", tmp_path, alt="x", frames=2, fps=10, hold=0, fade=0)
+    names = sorted(pathlib.Path(p).name for p in a)
+    assert names == ["fig.v2-dark.mp4", "fig.v2-dark.png", "fig.v2-dark.webm", "fig.v2.mp4",
+                     "fig.v2.png", "fig.v2.webm"]  # fmt: skip
+
+
+def test_bad_format_and_empty_themes(tmp_path):
+    with pytest.raises(ValueError, match="gif"):
+        pk.animate(_moving_dot, "dot", tmp_path, alt="x", frames=2, formats=("mp4", "gif"))
+    with pytest.raises(ValueError, match="themes"):
+        pk.animate(_moving_dot, "dot", tmp_path, alt="x", frames=2, themes=())
+
+
+def test_keeps_other_figures_open(tmp_path):
+    import matplotlib.pyplot as plt
+
+    other = plt.figure()
+    pk.animate(_moving_dot, "dot", tmp_path, alt="x", frames=2, fps=10, hold=0, fade=0)
+    assert plt.fignum_exists(other.number)
+    plt.close(other)

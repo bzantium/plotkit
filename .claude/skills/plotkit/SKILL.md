@@ -352,8 +352,6 @@ Rules:
 - **The last frame is the figure.** Link previews, readers who ask for reduced motion and READMEs see
   only the poster, so the end state must hold the conclusion: an elapsed-time bar that stops, a
   final count, a finished schedule. Nothing essential may appear only mid-motion.
-- **Same clock, same scale.** When two things race, they share one clock and one scale (a unit of
-  time is the same length on both sides), and both start at frame 0.
 - **Short and calm:** 4 to 10 seconds of motion, 30 fps, a speed you can follow without rewinding.
 - **Schematic says so.** Durations that are not measured are marked "(schematic)" in the subtitle;
   measured ones follow the data rules like any chart.

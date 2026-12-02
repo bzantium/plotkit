@@ -9,7 +9,6 @@ ask for reduced motion, a README), so the last frame must hold the conclusion on
 from __future__ import annotations
 
 import html
-import io
 import pathlib
 import shutil
 import subprocess
@@ -20,7 +19,7 @@ from dataclasses import dataclass
 import matplotlib.pyplot as plt
 import numpy as np
 
-from .marks import finalize, save
+from .marks import finalize
 from .theme import Theme, current, get_theme, theme
 
 _URL_SAFE = "/:~@!$&'*+,;=%"
@@ -134,14 +133,21 @@ def _encoders(path_base: pathlib.Path, w: int, h: int, fps: int, formats: Sequen
         raise RuntimeError("animate needs ffmpeg on PATH (apt install ffmpeg / brew install ffmpeg)")
     procs = []
     for fmt in formats:
-        if fmt not in _CODECS:
-            raise ValueError(f"unknown format {fmt!r}; use {sorted(_CODECS)}")
-        out = path_base.with_suffix(f".{fmt}")
+        out = path_base.parent / f"{path_base.name}.{fmt}"  # not with_suffix: names may have dots
         cmd = [ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba",
                "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
                "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-an", *_CODECS[fmt], str(out)]  # fmt: skip
         procs.append((out, subprocess.Popen(cmd, stdin=subprocess.PIPE)))
     return procs
+
+
+def _write(procs, data: bytes) -> None:
+    for _, p in procs:
+        if p.poll() is None:
+            try:
+                p.stdin.write(data)
+            except BrokenPipeError:  # this encoder died; its exit code is reported at the end
+                pass
 
 
 def render_animation(
@@ -151,49 +157,63 @@ def render_animation(
     **kwargs,
 ) -> tuple[str, tuple[str, ...]]:  # fmt: skip
     """One theme: ``fn(**kwargs)`` returns ``(fig, update)``; ``update(i)`` sets the figure to
-    frame ``i`` of ``frames``. Writes the videos and ``name<suffix>.png`` (the last frame), and
-    returns ``(poster, videos)``. ``hold`` seconds of the last frame end each loop, then ``fade``
-    seconds cross-fade back to the first frame, so the loop has no visible seam."""
+    frame ``i`` of ``frames``. Writes the videos and ``name<suffix>.png`` (the last frame, the
+    exact pixels of the video's last frame), and returns ``(poster, videos)``. ``hold`` seconds
+    of the last frame end each loop, then ``fade`` seconds cross-fade back to the first frame, so
+    the loop has no visible seam."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    unknown = [f for f in formats if f not in _CODECS]
+    if unknown:
+        raise ValueError(f"unknown format {unknown[0]!r}; use {sorted(_CODECS)}")
     t = get_theme(theme_name)
     base = pathlib.Path(outdir) / f"{name}{t.suffix}"
     base.parent.mkdir(parents=True, exist_ok=True)
     with theme(t, context=context):
         fig, update = fn(**kwargs)
-        update(0)
-        finalize(fig)
-        w, h = (round(v * dpi) for v in fig.get_size_inches())
-        procs = _encoders(base, w, h, fps, formats)
         try:
-            first = last = b""
-            for i in range(frames):
-                update(i)
-                buf = io.BytesIO()
-                fig.savefig(buf, format="rgba", dpi=dpi, facecolor=current().bg)
-                last = buf.getvalue()
-                if len(last) != w * h * 4:
-                    raise RuntimeError("the figure changed size between frames; keep it fixed")
-                first = first or last
+            canvas = FigureCanvasAgg(fig)
+            fig.set_dpi(dpi)
+            fig.patch.set_facecolor(current().bg)
+            update(0)
+            finalize(fig)  # once, on the first frame: labels don't move between frames
+
+            def grab():
+                canvas.draw()
+                return np.asarray(canvas.buffer_rgba()).copy()
+
+            first = last = grab()  # the size comes from the rendered buffer itself
+            h, w = first.shape[:2]
+            procs = _encoders(base, w, h, fps, formats)
+            try:
+                for i in range(frames):
+                    if i:
+                        update(i)
+                        last = grab()
+                    if last.shape != first.shape:
+                        raise RuntimeError("the figure changed size between frames; keep it fixed")
+                    _write(procs, last.tobytes())
+                for _ in range(round(hold * fps)):
+                    _write(procs, last.tobytes())
+                n_fade = round(fade * fps)
+                a, b = last.astype(np.float32), first.astype(np.float32)
+                for k in range(1, n_fade + 1):
+                    x = ease(k / (n_fade + 1), "inout")
+                    _write(procs, (a + (b - a) * x).round().astype(np.uint8).tobytes())
+            finally:
                 for _, p in procs:
-                    p.stdin.write(last)
-            for _ in range(round(hold * fps)):
-                for _, p in procs:
-                    p.stdin.write(last)
-            n_fade = round(fade * fps)
-            a, b = (np.frombuffer(x, np.uint8).astype(np.float32) for x in (last, first))
-            for k in range(1, n_fade + 1):
-                x = ease(k / (n_fade + 1), "inout")
-                blend = (a + (b - a) * x).round().astype(np.uint8).tobytes()
-                for _, p in procs:
-                    p.stdin.write(blend)
+                    try:
+                        p.stdin.close()
+                    except BrokenPipeError:
+                        pass
+                codes = [p.wait() for _, p in procs]
+            if any(codes):
+                raise RuntimeError(f"ffmpeg failed while writing {base}: exit codes {codes}")
+            poster = base.parent / f"{base.name}.png"
+            plt.imsave(poster, last)  # the video's last frame, pixel for pixel
         finally:
-            for _, p in procs:
-                p.stdin.close()
-            codes = [p.wait() for _, p in procs]
-        if any(codes):
-            raise RuntimeError(f"ffmpeg failed while writing {base}: exit codes {codes}")
-        poster = save(fig, base.with_suffix(".png"), dpi=dpi)  # the last frame, as a still
-    plt.close("all")
-    return poster, tuple(str(out) for out, _ in procs)
+            plt.close(fig)
+    return str(poster), tuple(str(out) for out, _ in procs)
 
 
 def animate(
@@ -214,6 +234,8 @@ def animate(
     if frames < 2:
         raise ValueError("an animation needs at least 2 frames")
     resolved = [get_theme(th) for th in themes]
+    if not resolved:
+        raise ValueError("themes is empty: render at least one theme")
     opts = {"frames": frames, "fps": fps, "hold": hold, "fade": fade, "context": context,
             "formats": formats}
     out = [render_animation(fn, name, outdir, th, **opts, **kwargs) for th in resolved]
