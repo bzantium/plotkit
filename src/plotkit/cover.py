@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 import pathlib
+import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -211,7 +212,12 @@ def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True,
     width = max(cols * cell_w + (cols + 1) * gap, 2 * thumb_w + 3 * gap)
     tcols = max(1, int((width - gap) // (thumb_w + gap)))
     trows = math.ceil(len(imgs) / tcols) if thumbs else 0
-    cap = 0.3 if title else 0.0  # inches under each thumbnail for the title
+    # the title under each thumbnail, wrapped to the card's width (two lines at most, as cards clamp)
+    lines = textwrap.wrap(title, 44)[:2] if title else []
+    if title and len(textwrap.wrap(title, 44)) > 2:
+        lines[1] = lines[1][:41].rstrip() + "..."
+    cap = 0.12 + 0.13 * len(lines)  # inches under each thumbnail
+    cap = cap if title else 0.0
     height = rows * (cell_w * 9 / 16 + gap) + gap + trows * (thumb_w * 9 / 16 + cap + gap)
     fig = new_figure((width, height))
     fig.patch.set_facecolor("#808080")
@@ -234,8 +240,9 @@ def contact_sheet(paths: Sequence[str], out, cols: int = 2, thumbs: bool = True,
             fig.patches.append(Rectangle((x / width, (y - cap) / height), thumb_w / width,
                                          cap / height, transform=fig.transFigure,
                                          facecolor="#ffffff", lw=0))  # fmt: skip
-            fig.text((x + 0.06) / width, (y - cap / 2) / height, title, fontsize=6.5,
-                     weight="bold", color="#16161a", fontfamily=SANS, va="center", wrap=False)
+            fig.text((x + 0.06) / width, (y - cap / 2) / height, "\n".join(lines), fontsize=6.5,
+                     weight="bold", color="#16161a", fontfamily=SANS, va="center",
+                     linespacing=1.25)  # fmt: skip
     out = pathlib.Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=200, facecolor="#808080")

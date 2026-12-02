@@ -74,3 +74,6 @@ def test_contact_sheet_title_adds_a_caption_row(tmp_path):
     plain = Image.open(pk.contact_sheet(paths, tmp_path / "a.png")).size
     titled = Image.open(pk.contact_sheet(paths, tmp_path / "b.png", title="A Post Title")).size
     assert titled[0] == plain[0] and titled[1] > plain[1]
+    long = "A Much Longer Post Title That Would Run Past the Edge of One Card Thumbnail " * 2
+    longer = Image.open(pk.contact_sheet(paths, tmp_path / "c.png", title=long)).size
+    assert longer[0] == plain[0] and longer[1] > titled[1]
