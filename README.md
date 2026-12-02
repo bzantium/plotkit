@@ -236,7 +236,8 @@ has twenty-four layouts, each a made-up post on a different subject: `panel`, `h
 `split`, `field`, `blueprint`, `isometric`, `macro`, `type_only`, `flow`, `timeline`, `waffle`,
 `graph`, `zoom`, `converge`, `ruler`, `outlier`, `contour`, `orbit`, `treemap`, `ridgeline`,
 `branches`, `calendar`, `stripes` and `halftone`. A cover carries no title: the title is printed next to it on the post, on cards and in
-link previews, so the cover draws the idea instead. `pk.contact_sheet(paths, out, title=...)` puts
+link previews, so the cover draws the idea and carries one short message instead
+(`pk.cover_message`, such as "one page, 101 round trips"). `pk.contact_sheet(paths, out, title=...)` puts
 candidates side by side, marked A, B, C, with a row of card-size thumbnails, each with the post's
 title under it the way a card shows it, which is how they are compared.
 
@@ -244,7 +245,7 @@ title under it the way a card shows it, which is how they are compared.
 python examples/covers.py      # gallery/covers/<layout>.png and gallery/covers/sheet.png
 ```
 
-![Twenty-four cover layouts on seven surfaces, none with a title](gallery/covers/sheet.png)
+![Twenty-four cover layouts on seven surfaces, each with one message and no title, with card thumbnails under made-up post titles](gallery/covers/sheet.png)
 
 ## Design rules
 

@@ -3,8 +3,10 @@
     python examples/covers.py [OUTDIR]     # gallery/covers/<name>.png and gallery/covers/sheet.png
 
 Each function draws one layout. Copy the closest one into a post's cover.py and redraw the idea;
-the labels and numbers here are placeholders, not results. No cover carries the post's title: the
-title is printed next to the cover on the post, on cards and in link previews.
+the labels, messages and numbers here are placeholders, not results. No cover carries the post's
+title (TITLES below are made up, and shown only under each card in the sheet): the title is printed
+next to the cover on the post, on cards and in link previews. Each cover carries one message
+instead, a short line that says what the drawing shows.
 """
 
 from __future__ import annotations
@@ -57,6 +59,7 @@ def panel():
                               facecolor=pk.shade(s.accent, 0.5 * t), lw=0, zorder=4)  # fmt: skip
         tile.set_transform(Affine2D().rotate_deg_around(cx + dx, y + 1.6, rot) + ax.transData)
         ax.add_patch(tile)
+    pk.cover_message(ax, s, 10, 78, "one partition took\nevery write")
     tag(ax, s, "panel")
     return fig
 
@@ -67,7 +70,7 @@ def hero_number():
     fig, ax, s = pk.cover_canvas("paper")
     ax.text(6, 46, "9x", fontsize=205, weight="bold", color=s.ink, fontfamily=pk.SANS,
             va="center", ha="left", zorder=2)  # fmt: skip
-    pk.cover_label(ax, s, 10, 14, "smaller image", size=14, color=s.ink2)
+    pk.cover_message(ax, s, 10, 14, "9x smaller image, same app")
     # what the number counts: the old size as an outline, the new one filled, at true area (1/9)
     side = 36
     ax.add_patch(FancyBboxPatch((112, 24), side, side, boxstyle="round,pad=0,rounding_size=1.5",
@@ -96,6 +99,7 @@ def split():
                                        zorder=2, alpha=0.55 + 0.45 * rng.random()))  # fmt: skip
     pk.cover_label(ax, left, 40, 72, "1 query", ha="center", size=13, color=left.ink)
     pk.cover_label(ax, s, 120, 72, "N+1 queries", ha="center", size=13, color=s.ink)
+    pk.cover_message(ax, s, 120, 12, "one page, 101 round trips", ha="center", size=15)
     tag(ax, s, "split")
     return fig
 
@@ -113,6 +117,7 @@ def field():
             col = s.accent if calm else s.line
             ax.plot([x - L * math.cos(a), x + L * math.cos(a)], [y - L * math.sin(a), y + L * math.sin(a)],
                     color=col, lw=1.6 if calm else 1.2, solid_capstyle="round", zorder=2)  # fmt: skip
+    pk.cover_message(ax, s, 10, 12, "the same traffic, finally even", box=True)
     tag(ax, s, "field")
     return fig
 
@@ -142,6 +147,7 @@ def blueprint():
     for x in (cx - r, cx + r):
         ax.plot([x, x], [cy - r - 7.5, cy - r - 4.5], color=s.ink2, lw=0.8, zorder=3)
     pk.cover_label(ax, s, cx, cy - r - 9.5, "16 slots x 4 KiB", size=10, ha="center", color=s.ink)
+    pk.cover_message(ax, s, 10, 78, "head chases tail,\nnothing locks")
     tag(ax, s, "blueprint")
     return fig
 
@@ -160,6 +166,7 @@ def isometric():
         pk.cover_label(ax, s, 119.5, ly, name, size=11, color=s.ink)
         if k + 1 < len(layers):  # center the next, smaller box on this one's top, lifted apart
             y += h + w / 2 - layers[k + 1][1] / 2 + 7
+    pk.cover_message(ax, s, 10, 78, "only the top layer\nrebuilds")
     tag(ax, s, "isometric")
     return fig
 
@@ -178,7 +185,7 @@ def macro():
                 [cy + r1 * math.sin(a), cy + r2 * math.sin(a)], color=s.ink2, lw=1, zorder=2)  # fmt: skip
     ax.text(cx, cy + 3, "97%", fontsize=72, weight="bold", color=s.ink, fontfamily=pk.SANS,
             ha="center", va="center", zorder=4)  # fmt: skip
-    pk.cover_label(ax, s, cx, cy - 12, "of reads served from cache", size=12, ha="center")
+    pk.cover_message(ax, s, cx, cy - 13, "of reads served from cache", size=15, ha="center", color=s.ink2)
     tag(ax, s, "macro")
     return fig
 
@@ -191,7 +198,8 @@ def type_only():
             ha="left", va="baseline", zorder=1)  # fmt: skip
     for i, line in enumerate(["GET /search   200   41 ms", "GET /search   200   38 ms",
                               "GET /search   429   rate limited"]):  # fmt: skip
-        pk.cover_label(ax, s, 10, 78 - i * 6, line, size=12, color=s.ink if i == 2 else s.ink2)
+        pk.cover_label(ax, s, 10, 78 - i * 6, line, size=12, color=s.ink2)
+    pk.cover_message(ax, s, 10, 52, "every third request, refused")
     tag(ax, s, "type")
     return fig
 
@@ -221,6 +229,7 @@ def flow():
         h = 24 - 19 * math.exp(-(((x - 86) / 9) ** 2)) - 1.6
         ax.add_patch(Circle((x, 45 + rng.uniform(-h, h) * 0.6), 0.9, color=s.accent, lw=0,
                             zorder=3))  # fmt: skip
+    pk.cover_message(ax, s, 10, 82, "a thousand requests, one lock")
     tag(ax, s, "flow")
     return fig
 
@@ -250,6 +259,7 @@ def timeline():
     ax.plot([x0, x1], [12, 12], color=s.line, lw=1, zorder=1)
     for x in np.linspace(x0, x1, 9):
         ax.plot([x, x], [11, 13], color=s.line, lw=1, zorder=1)
+    pk.cover_message(ax, s, 94, 73.5, "same work, scattered", size=15)
     tag(ax, s, "timeline")
     return fig
 
@@ -259,7 +269,7 @@ def waffle():
     when a ring or a bar would feel abstract."""
     fig, ax, s = pk.cover_canvas("paper")
     n, c, share = 10, 7.4, 37
-    x0, y0 = 80 - n * c / 2, 45 - n * c / 2
+    x0, y0 = 62 - n * c / 2, 45 - n * c / 2  # left of center, the message on the right
     for k in range(n * n):
         i, j = k % n, k // n
         on = k < share
@@ -268,8 +278,8 @@ def waffle():
                                     facecolor=s.accent if on else "none",
                                     edgecolor="none" if on else s.line, lw=1.2,
                                     zorder=2))  # fmt: skip
-    pk.cover_label(ax, s, x0 + n * c + 5, y0 + (n - 4) * c + c / 2, "37 of 100", size=12,
-                   color=s.ink)  # fmt: skip
+    pk.cover_message(ax, s, x0 + n * c + 5, y0 + (n - 3.5) * c + c / 2,
+                     "37 in 100 requests\ntake the slow path", size=15)  # fmt: skip
     tag(ax, s, "waffle")
     return fig
 
@@ -294,6 +304,7 @@ def graph():
     ax.add_patch(Circle(src, 6, facecolor=s.ink, lw=0, zorder=4))
     for k in range(7):  # tokens waiting at the router
         ax.add_patch(Circle((12 + k * 2.6, 45), 0.9, color=s.ink2, lw=0, zorder=4))
+    pk.cover_message(ax, s, 10, 78, "each job lands on\n2 of 8 workers")
     tag(ax, s, "graph")
     return fig
 
@@ -321,6 +332,7 @@ def zoom():
                                zorder=4))  # fmt: skip
     for xa, xb in ((x0 + lo * c - 0.5, bx0), (x0 + hi * c + 0.5, bx1)):
         ax.plot([xa, xb], [y0 + 7.5, by], color=s.ink2, lw=0.8, ls=(0, (2, 2)), zorder=3)
+    pk.cover_message(ax, s, 10, 80, "one span out of 72")
     tag(ax, s, "zoom")
     return fig
 
@@ -339,6 +351,7 @@ def converge():
         ax.plot(xs, ys, color=s.line if k else s.accent, lw=1.1 if k else 2.6,
                 alpha=0.9 if k else 1, zorder=3 if k == 0 else 2)  # fmt: skip
     ax.add_patch(Circle((140, 45), 2.2, color=s.ink, lw=0, zorder=4))
+    pk.cover_message(ax, s, 10, 80, "28 runs, one result")
     tag(ax, s, "converge")
     return fig
 
@@ -358,6 +371,7 @@ def ruler():
         ax.add_patch(FancyBboxPatch((x0, y), length * unit, 10, boxstyle="round,pad=0,rounding_size=1.5",
                                     facecolor=col, lw=0, zorder=2))  # fmt: skip
         pk.cover_label(ax, s, x0, y + 14, name, size=11, color=s.ink)
+    pk.cover_message(ax, s, 150, 80, "38 min to 9.5", ha="right")
     tag(ax, s, "ruler")
     return fig
 
@@ -375,6 +389,7 @@ def outlier():
     for r, a in ((4.5, 0.8), (8, 0.45), (12, 0.2)):
         ax.add_patch(Circle((ox, oy), r, facecolor="none", edgecolor=s.accent, alpha=a, lw=1,
                             zorder=3))  # fmt: skip
+    pk.cover_message(ax, s, 126, 56, "one request,\n40x the rest", ha="center", va="top")
     tag(ax, s, "outlier")
     return fig
 
@@ -394,6 +409,7 @@ def contour():
     for px, py in zip(path_x[::10], path_y[::10]):
         ax.add_patch(Circle((px, py), 1.1, color=s.accent, lw=0, zorder=4))
     ax.add_patch(Circle((128, 68), 2.2, facecolor=s.bg, edgecolor=s.accent, lw=2, zorder=4))
+    pk.cover_message(ax, s, 10, 80, "12 steps to the best setting", box=True)
     tag(ax, s, "contour")
     return fig
 
@@ -411,6 +427,7 @@ def orbit():
         ax.add_patch(Circle((cx + r * math.cos(a), cy + r * math.sin(a)), 2.4 if on else 1.4,
                             color=s.accent if on else s.ink2, lw=0, zorder=3))  # fmt: skip
     ax.add_patch(Circle((cx, cy), 3.2, color=s.ink, lw=0, zorder=3))
+    pk.cover_message(ax, s, 152, 78, "each hop farther\nthan the last", ha="right")
     tag(ax, s, "orbit")
     return fig
 
@@ -435,7 +452,7 @@ def treemap():
     small = [0.3, 0.25, 0.2, 0.15, 0.1]  # the long tail along the bottom
     for i, f in enumerate(small):
         box(x0 + big + w * 0.42 * sum(small[:i]), y0, w * 0.42 * f, h * 0.3)
-    pk.cover_label(ax, s, x0 + 5, y0 + h - 6, "one dependency", size=12, ha="left", color=s.bg)
+    pk.cover_message(ax, s, x0 + 5, y0 + h - 8, "one dependency,\n58% of the bundle", color=s.bg)
     tag(ax, s, "treemap")
     return fig
 
@@ -457,6 +474,7 @@ def ridgeline():
         z = n - k
         ax.fill_between(xs, base, ys, color=s.bg, lw=0, zorder=z)
         ax.plot(xs, ys, color=s.accent if spike else s.ink2, lw=1.8 if spike else 1.1, zorder=z)
+    pk.cover_message(ax, s, 10, 82, "21 quiet days, one night", box=True)
     tag(ax, s, "ridgeline")
     return fig
 
@@ -488,6 +506,7 @@ def branches():
             ax.add_patch(Circle((end, y0 + off), 2.2, color=col, lw=0, zorder=3))
     for cx in np.arange(12, 152, 9):
         ax.add_patch(Circle((cx, y0), 1.7, facecolor=s.bg, edgecolor=s.ink, lw=1.8, zorder=3))
+    pk.cover_message(ax, s, 10, 80, "three merged, one didn't")
     tag(ax, s, "branches")
     return fig
 
@@ -508,6 +527,7 @@ def calendar():
             ax.add_patch(FancyBboxPatch((x0 + wk * big + 0.5, y0 + (6 - d) * big + 0.5), big - 1, big - 1,
                                         boxstyle="round,pad=0,rounding_size=0.9", facecolor=col,
                                         lw=0, zorder=2))  # fmt: skip
+    pk.cover_message(ax, s, 10, 79, "no deploys for a month")
     tag(ax, s, "calendar")
     return fig
 
@@ -524,6 +544,7 @@ def stripes():
     w = 160 / n
     for i, v in enumerate(vals):
         ax.add_patch(Rectangle((i * w, 0), w + 0.05, 90, color=cmap(v), lw=0, zorder=1))
+    pk.cover_message(ax, s, 10, 80, "48 releases, one jump", box=True)
     tag(ax, s, "stripes")
     return fig
 
@@ -535,14 +556,42 @@ def halftone():
     step = 3.2
     for x in np.arange(step / 2, 160, step):
         for y in np.arange(step / 2, 90, step):
-            d = math.hypot((x - 96) / 50, (y - 46) / 38)
+            d = math.hypot((x - 106) / 46, (y - 46) / 38)
             v = max(0.0, 1 - d) ** 1.2 + 0.08
             r = step * 0.48 * min(v, 1)
             if r > 0.2:
                 ax.add_patch(Circle((x, y), r, color=s.ink, lw=0, zorder=2))
+    pk.cover_message(ax, s, 10, 45, "most of the load,\none region")
     tag(ax, s, "halftone")
     return fig
 
+
+TITLES = {  # a made-up post title per example, shown under its card in the gallery sheet
+    "panel": "Why Our Writes Piled Up on One Node",
+    "hero_number": "Slimming a Container Image",
+    "split": "The Query Behind a Slow Page",
+    "field": "When the Load Balancer Finally Settled",
+    "blueprint": "Building a Lock-Free Ring Buffer",
+    "isometric": "Why Our Docker Builds Got Fast",
+    "macro": "Our Cache Was Doing Its Job",
+    "type_only": "Rate Limits We Didn't Know We Had",
+    "flow": "The Single Lock Behind Our Latency",
+    "timeline": "Small Tasks, Big Gaps",
+    "waffle": "Who Hits the Slow Path",
+    "graph": "How Our Scheduler Picks Workers",
+    "zoom": "Finding the Slow Span",
+    "converge": "Does the Seed Matter?",
+    "ruler": "Cutting Our Build Time",
+    "outlier": "The Request That Took Forever",
+    "contour": "Tuning Without a Grid Search",
+    "orbit": "How Far Your Data Travels",
+    "treemap": "What's Actually in Our Bundle",
+    "ridgeline": "The Night Our Traffic Spiked",
+    "branches": "The Branch That Never Merged",
+    "calendar": "A Month Without Deploys",
+    "stripes": "Forty-Eight Releases of One Benchmark",
+    "halftone": "Where the Load Concentrates",
+}
 
 COVERS = [panel, hero_number, split, field, blueprint, isometric, macro, type_only,
           flow, timeline, waffle, graph, zoom, converge, ruler, outlier,
@@ -552,7 +601,8 @@ COVERS = [panel, hero_number, split, field, blueprint, isometric, macro, type_on
 def render_all(out=OUT) -> list[str]:
     out = pathlib.Path(out)
     paths = [pk.save_cover(f(), out / f"{f.__name__}.png") for f in COVERS]
-    pk.contact_sheet(paths, out / "sheet.png", cols=4, thumbs=False, letters=False)
+    pk.contact_sheet(paths, out / "sheet.png", cols=4, letters=False,
+                     title=[TITLES[f.__name__] for f in COVERS])  # fmt: skip
     return paths
 
 

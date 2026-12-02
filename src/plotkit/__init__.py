@@ -61,6 +61,7 @@ from .cover import (
     cover_glow,
     cover_grid,
     cover_label,
+    cover_message,
     cover_title,
     get_surface,
     iso_box,
@@ -95,7 +96,7 @@ __version__ = "0.4.0"
 __all__ = [
     "CONTEXTS", "DARK", "LIGHT", "SIZES", "MONO", "SANS", "SURFACES", "THEMES", "Rendered",
     "Surface", "Theme", "contact_sheet", "cover_canvas", "cover_glow", "cover_grid", "cover_label",
-    "cover_title", "get_surface", "iso_box", "save_cover", "shade",
+    "cover_message", "cover_title", "get_surface", "iso_box", "save_cover", "shade",
     "band", "bar", "bar_width", "bare_axes", "boundaries", "callouts", "canvas", "category_axis",
     "color_rc", "colorbar", "contrast", "current", "dot", "end_label_at", "finalize", "figure", "footer", "fs", "get_theme", "header", "heatmap",
     "is_numeric", "label_inside", "legend", "line", "new_figure", "panel_title", "pt", "px", "range_dot", "register_fonts",
