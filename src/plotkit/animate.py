@@ -172,10 +172,7 @@ def animate(
     if frames < 2:
         raise ValueError("an animation needs at least 2 frames")
     resolved = [get_theme(th) for th in themes]
-    out = [
-        render_animation(fn, name, outdir, th, frames=frames, fps=fps, hold=hold, context=context,
-                         formats=formats, **kwargs)  # fmt: skip
-        for th in resolved
-    ]
+    opts = {"frames": frames, "fps": fps, "hold": hold, "context": context, "formats": formats}
+    out = [render_animation(fn, name, outdir, th, **opts, **kwargs) for th in resolved]
     return Animated(name=name, alt=" ".join(alt.split()), posters=tuple(p for p, _ in out),
                     videos=tuple(v for _, v in out), dark=tuple(th.is_dark for th in resolved))  # fmt: skip

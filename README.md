@@ -247,6 +247,21 @@ python examples/covers.py      # gallery/covers/<layout>.png and gallery/covers/
 
 ![Twenty-four cover layouts on seven surfaces, each with one message and no title, with card thumbnails under made-up post titles](gallery/covers/sheet.png)
 
+## Animations
+
+`pk.animate(fn, name, outdir, alt=..., frames=...)` renders a short looping animation per theme:
+`name.mp4` (H.264), `name.webm` (VP9) and `name.png`, the last frame, which is the poster and the
+still for READMEs, link previews and readers who ask for reduced motion. `fn` returns
+`(fig, update)`: build the figure once, then `update(i)` moves the artists for frame `i`. Needs
+ffmpeg on PATH. [examples/animation.py](examples/animation.py) races the same jobs run one after
+another and pipelined on one clock:
+
+```bash
+python examples/animation.py   # gallery/animation/pipeline{,-dark}.{mp4,webm,png}
+```
+
+![Three three-stage jobs: run one after another they take 36 clock units; pipelined, the stages overlap and the same jobs finish in 20 (example)](gallery/animation/pipeline.png)
+
 ## Design rules
 
 - **One y-axis per panel.** Two measures means two panels or an index, never a second axis.

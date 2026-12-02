@@ -1,6 +1,6 @@
 ---
 name: plotkit
-description: Make charts and diagrams for bzantium.github.io posts and their companion repos with plotkit (github.com/bzantium/plotkit), so every figure has the same look in light and dark mode. Use whenever a chart, graph, plot, timeline, heatmap, box diagram or post cover is needed for a blog post, a repo README or docs/figures, or when an existing figure needs to match the blog's style. Covers which template fits which data, which cover layout and surface fits a post's idea, how render_both writes name.png and name-dark.png, and the dataviz rules every figure follows.
+description: Make charts, diagrams and short looping animations for bzantium.github.io posts and their companion repos with plotkit (github.com/bzantium/plotkit), so every figure has the same look in light and dark mode. Use whenever a chart, graph, plot, timeline, heatmap, box diagram or post cover is needed for a blog post, a repo README or docs/figures, or when an existing figure needs to match the blog's style. Covers which template fits which data, which cover layout and surface fits a post's idea, how render_both writes name.png and name-dark.png, and the dataviz rules every figure follows.
 ---
 
 # Figures with plotkit
@@ -266,6 +266,49 @@ any surface. Use the surface's own colors (`s.ink`, `s.ink2`, `s.line`, `s.accen
   Say which one you recommend and why, in one line each. The ones not chosen stay in the repo next
   to the chosen one; they often feed the next post's cover.
 - **Placeholder numbers say so.** A drawn number that isn't a result is labeled "example".
+
+## Animations
+
+A figure can move when **change over time is the point**: a schedule filling up, data making round
+trips, a queue growing, a kernel walking a block, two strategies racing on one clock. Then one
+looping animation replaces a before/after pair and shows the mechanism itself. If the idea is a
+comparison of end states, a static figure is better; don't animate for decoration.
+
+```python
+def program_race():
+    fig, ax = pk.canvas("wide", title="...", subtitle="... (schematic)")
+    ...                                  # draw everything once, keep handles to what moves
+    def update(i):                       # frame i of `frames`: move, grow, recolor, show
+        bar.set_width(i * unit)
+    return fig, update
+
+a = pk.animate(program_race, "program_race", "docs/figures", frames=160, fps=30, hold=2.0,
+               alt="What the last frame shows, with the key numbers")
+a.html("/img/posts/20261202/")           # the blog markup (or the blog's anim.html include)
+a.markdown("docs/figures/")              # READMEs get the poster: GitHub doesn't play video inline
+```
+
+`pk.animate` renders each theme frame by frame through ffmpeg (needed on PATH) to a silent MP4
+(H.264) and WebM (VP9), and saves the **last frame as the poster**, `name.png` / `name-dark.png`.
+`examples/animation.py` is the pattern to copy.
+
+Rules:
+
+- **The last frame is the figure.** Link previews, readers who ask for reduced motion and READMEs see
+  only the poster, so the end state must hold the conclusion: an elapsed-time bar that stops, a
+  final count, a finished schedule. Nothing essential may appear only mid-motion.
+- **Same clock, same scale.** When two things race, they share one clock and one scale (a unit of
+  time is the same length on both sides), and both start at frame 0.
+- **Short and calm:** 4 to 10 seconds plus a `hold` of 1.5 to 2 s on the last frame; 30 fps; one
+  thing moving at a time per side; movement at a speed you can follow without rewinding.
+- **One moving accent.** The thing that travels (data, a job, a pointer) is the accent color
+  (orange); everything else keeps the static figure's colors. Labels don't move.
+- **Schematic says so.** Durations that are not measured are marked "(schematic)" in the subtitle;
+  measured ones follow the data rules like any chart.
+- **Keep it light:** flat diagrams come out around 100 KB per video; anything over 2 MB is too busy
+  or too long.
+- **Alt text describes the end state** and the motion in one sentence ("... finishes first;
+  three programs ... finish later").
 
 ## Rules (from the dataviz guidance; plotkit's marks already follow them)
 
