@@ -102,49 +102,28 @@ in `examples/covers.py` (`gallery/covers/sheet.png` shows all of them).
 ```python
 fig, ax, s = pk.cover_canvas("paper", glow=None)      # s: the surface's colors
 ...                                                    # the drawing, in s.ink / s.accent / s.accent2 / s.line
-pk.cover_message(ax, s, 10, 78, "one page, 101 round trips")  # the one message, not the title
-pk.cover_label(ax, s, x, y, "partition 2")             # short labels on what is drawn, if any
 pk.save_cover(fig, "img/posts/20261201/cover.png")
 pk.contact_sheet(paths, "scratch/covers.png", title="The post's title")  # candidates, then card-size thumbnails with the title
 ```
 
-The area is 160 x 90 units (1 unit = 10 px); keep text 8 units from the edges.
+The area is 160 x 90 units (1 unit = 10 px); keep the key element 8 units from the edges.
 
-### No title, one message
+### No words
 
 The title is always printed next to the cover: above it on the post, beside it on a home-page card,
-under it in a LinkedIn, Slack or X preview. Written on the cover too, it is said twice, and the
-words take the space the picture needed. So the cover carries no title, no subtitle, no blog name.
+under it in a LinkedIn or Slack preview. Written on the cover too, it is said twice, and the words
+take the space the picture needed. The blog's owner goes further (2026-12-14): **a post cover
+carries no words at all**, no title, subtitle, blog name, message line, caption or labels. The
+picture alone has to state the idea.
 
-A cover with no words at all is often too quiet, though: the reader sees a shape and has to guess.
-So the cover carries **one message**, set with `pk.cover_message`: a short line that says what the
-drawing shows, the finding in plain words, which the title doesn't already say.
-
-| Title (next to the cover) | Message (on the cover) |
-|---|---|
-| The Query Behind a Slow Page | one page, 101 round trips |
-| Why Our Docker Builds Got Fast | only the top layer rebuilds |
-| The Night Our Traffic Spiked | 21 quiet days, one night |
-
-The message:
-
-- **states the finding, usually with its number or contrast** ("38 min to 9.5", "one partition
-  took every write"), in at most about eight words, on one or two lines;
-- **adds to the title instead of repeating it:** no phrase from the title or subtitle; sharing a
-  single word is fine;
-- **reads at card size:** 20 pt by default, never under 15 pt, in ink colors; over a busy pattern
-  use `box=True`;
-- **sits in the composition**, usually in a quiet corner (top left is the common spot) or next to
-  the element it describes, inside the 8-unit margin;
-- **is a placeholder until the results are final**, like any number in the post.
-
-Other words on the cover are parts of the drawing: labels on drawn things (`partition 2`,
-`1 query`), a number with its unit when the number is the picture (`hero_number`, `macro`), or a
-literal artifact from the material (`type_only`): an error line, a flag, a log entry. As a budget:
-one message plus at most about five labels, none longer than four words. In `hero_number`,
-`macro` and `type_only` the big number or line already carries the message, so the message line
-can be its caption. `pk.cover_title` stays for large type that is part of the drawing; it is not for
-the post's title.
+- **Make the picture readable without words.** If a reader needs a caption to get it, the drawing
+  is the problem: pick a more familiar object, make the one difference bigger, cut the clutter.
+- **Lettering only when it belongs to an object** and the object can't be recognized without it (a
+  word marked on a prop, the face of a dial), a word or two at most. None is better.
+- `pk.cover_message`, `pk.cover_label` and `pk.cover_title` stay in the library for other uses
+  (slides, older covers); don't call them on a post cover. Layouts whose point is text
+  (`hero_number`, `type_only`) only fit a post cover when the number or line is drawn as a physical
+  thing (a printed tag, a display), not as a caption.
 
 ### Find the picture
 
@@ -252,9 +231,10 @@ any surface. Use the surface's own colors (`s.ink`, `s.ink2`, `s.line`, `s.accen
   topic, not the idea. Go back to step 1.
 - **Title test:** look at the thumbnails with `title=`. Together, the title and the cover should
   say more than either alone. If the cover only illustrates a word in the title, it adds nothing;
-  if the message repeats the title, rewrite the message.
-- **Message test:** read only the message and the drawing. A reader who never sees the title should
-  still get the finding.
+  if the picture needs the title to make sense, the picture is too vague.
+- **Picture test:** look at the drawing alone, no title. A reader should still get the idea, or at
+  least the right question.
+- **No-words test:** no text on the cover except lettering that is part of a drawn object.
 - **Card test:** at thumbnail size, the one difference is still visible. Labels under about 8 pt
   disappear there; don't put information in them.
 - **Caption test:** `image_alt` describes the drawing in one sentence, and that sentence states the
