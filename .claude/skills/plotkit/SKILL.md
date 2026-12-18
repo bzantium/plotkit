@@ -1,6 +1,6 @@
 ---
 name: plotkit
-description: Make charts, diagrams and short looping animations for bzantium.github.io posts and their companion repos with plotkit (github.com/bzantium/plotkit), so every figure has the same look in light and dark mode. Use whenever a chart, graph, plot, timeline, heatmap, box diagram or post cover is needed for a blog post, a repo README or docs/figures, or when an existing figure needs to match the blog's style. Covers which template fits which data, how to draw a post cover in a finish (riso print by default, lit diorama for one-object ideas) and check it at card size, how render_both writes name.png and name-dark.png, and the dataviz rules every figure follows.
+description: Make charts, diagrams and short looping animations for bzantium.github.io posts and their companion repos with plotkit (github.com/bzantium/plotkit), so every figure has the same look in light and dark mode. Use whenever a chart, graph, plot, timeline, heatmap, box diagram or post cover is needed for a blog post, a repo README or docs/figures, or when an existing figure needs to match the blog's style. Covers which template fits which data, which poster template fits a cover's idea (crop, pair, bars, grid, slices, dials, path, squeeze, lanes) and how to check it at card size, how render_both writes name.png and name-dark.png, and the dataviz rules every figure follows.
 ---
 
 # Figures with plotkit
@@ -14,7 +14,7 @@ https://github.com/bzantium/plotkit. The gallery in its README shows every templ
 ```bash
 uv add "plotkit @ git+https://github.com/bzantium/plotkit@v0.5.0"   # pin a tag
 # or, without a pyproject: pip install "git+https://github.com/bzantium/plotkit@v0.5.0"
-# finishes (Press, Stage, cover_raster, card_check) need v0.5.0; contact_sheet(..., title=) v0.4.0. alt=, sizes, context, svg,
+# poster covers, card_check and the optional finishes (Press, Stage, cover_raster) need v0.5.0; contact_sheet(..., title=) v0.4.0. alt=, sizes, context, svg,
 # callouts and custom themes need v0.2.0 or later (on v0.1.0, render_both(..., alt=...) fails). See the README's "Migrating from 0.1.0".
 ```
 
@@ -100,101 +100,83 @@ link preview. This section is how to draw one. What a blog post's cover must be 
 post's one idea, how many candidates, unlike the recent covers) is the blog's policy and lives in
 the blog-post skill's `references/site.md` "Cover image"; read it first and follow it.
 
-Draw covers in a **finish** with `plotkit.cover_raster`, not with `pk.cover_canvas` (that is now for
-flat diagrams). Start from the closest function in `examples/covers.py`; `gallery/covers/sheet.jpg`
-shows them all at full and card size.
+Build a cover like a poster, not a slide, with `pk.poster`. Why, and what made the older covers
+read as machine-made (centered chart plus caption, default hairlines and rounded boxes, filler
+dots, glow, timid scale, no grid), is in plotkit's `docs/cover-design.md`.
+`gallery/covers/sheet.png` shows the templates; `gallery/covers/compare.jpg` four published covers
+old and new.
 
-### Pick the finish
+### Pick the template for the idea
 
-- **`riso`, the default.** Risograph print: three spot inks on cool gray paper, multiplied where
-  they overlap, solid or halftone, plates slightly off register, paper grain. Ink sets `riso`
-  (blue, fluorescent pink, yellow), `riso-teal` (teal, bright red, sunflower), `riso-plum`
-  (purple, orange, mint). `pk.pick_finish(recent)` gives the first set not used by the last two
-  covers. Fits maps, grids, ratios, any idea drawn as flat shapes.
-- **`lit`, for an idea that is one object** (a tray, a block, a stack, a relief): dark sky, the
-  object built in 3D in cool tones under one low key light, the one thing glowing warm. `lit-dawn`
-  is the alternative palette. Costs more drawing; use it when an object carries the idea.
+Write the idea as a relation first ("300 of 8,192 tokens do work", not "MoE kernels"), then take
+the template that draws that relation, with the post's real numbers:
 
-### Draw it
+| Template | The idea it fits |
+|---|---|
+| `crop(ratio)` | one amount should feel huge, or a part is tiny next to its whole |
+| `pair(sizes, load)` | the same contents in two containers of very different size (waste, padding, headroom) |
+| `bars(values)` | two or three amounts at true scale on one baseline (before and after) |
+| `grid(cols, rows, solid, hollow, band)` | which cells out of many; a share; where something happens; two selections against one pattern (call twice with `fig=`, `ax=` for two panels) |
+| `slices(counts)` | the same whole cut into different numbers of pieces; best with two or three counts |
+| `dials(readings)` | how far a reading swings: agreement against disagreement, stability |
+| `path(n)` | one line out of many: a search, convergence, the run that differs |
+| `squeeze(n)` | many things through one narrow opening |
+| `lanes(pieces)` | the same work in one piece against chopped into pieces |
 
 ```python
 import plotkit as pk
 
-pr = pk.Press(pk.pick_finish(["riso"]), seed=3)    # or "riso"; the seed fixes grain and misregistration
-c = pr.c                                           # masks in 160 x 90 units, y up: c.rect, c.rects, c.poly(s), c.line, c.arc, c.ellipse, c.field
-pr.add("key", outline)                             # structure: outlines, grids, halftone ground (pr.screen(tone, "key") * mask)
-pr.add("fill", band)                               # one quiet area
-pr.add("accent", the_one_thing)                    # nothing else gets the accent
-pr.knockout("fill", the_one_thing)                 # keep the accent clean over other inks
-pr.save("img/posts/20270101/cover.png")
-
-st = pk.Stage("lit", seed=4)
-P = st.iso()                                       # or your own P(x, y, z) -> (u, v); front-on views compare lengths best
-st.box(P, x, y, z, w, d, h, emission=0)            # lit faces, rim, contact shadow; emission=1 to glow
-st.relief(height, tex, emission, x=..., base=...)  # a height field as a lit block (pk.light_terrain for shading)
-st.save("cover.png")                               # bloom, grain, vignette
+fig = pk.poster.pair(sizes=(512, 8192), load=300, palette="bone")
+pk.save_cover(fig, "img/posts/20270101/cover.png")
+print(pk.card_check("img/posts/20270101/cover.png"))
 ```
 
-Draft with `ss=1` (4x faster), save the final with the default `ss=2`. Each mask is a numpy array,
-so combine them with `np.maximum`, `-`, `*` and clip.
+Palettes (`pk.poster.PALETTES`): `swiss`, `cobalt`, `bone`, `ochre`, `sage`, each with roles
+`ground`, `ink`, `tone` (one quiet step off the ground) and `accent`. Change the palette from the
+last two covers. Start from `examples/covers.py` (the four redrawn posts) when a template is close
+but not exact; draw anything new on `pk.poster.canvas(palette)`.
 
-### Shapes and composition (both finishes)
+### The rules every cover keeps
 
-- **One focal contrast.** The whole picture builds one comparison or one odd element; cut every
-  element that doesn't serve it. A reader should be able to say what differs in one breath.
-- **Compare on one baseline, at true scale, same framing.** Two things being compared sit side by
-  side (or one above the other) with the same start, the same height, the same view. No isometric
-  skew when lengths are the point.
-- **Bold shapes.** Filled areas over lines; no line under 0.4 units, no detail under about 2 units
-  (that is under 5 px on a 360 px card). Halftone cells 0.9 units or more.
-- **Value contrast between subject and ground.** In riso the accent sits on paper or a light
-  screen, never on a dark halftone; in lit the subject glows and the room stays dark.
-- **The drawing owns the frame**: no empty half waiting for a title. Big things may leave the frame
-  on purpose (a tray that runs off the edge reads as "more than fits"). Keep the focal point inside
-  the middle 80% of the width and everything that matters 8 units from the edges.
-- **Real proportions** from the results when they fit (300 of 8,192 tokens drawn as 300 of 8,192).
-
-### Find the picture
-
-1. **Write the idea as a relation, not a topic.** "TPU compilers" is a topic. "1 program against
-   438" is a relation, and so are "300 of 8,192 tokens do work" and "one shard holds the whole
-   queue". Most findings are one of: a ratio, a before and after, one element out of many, a flow
-   that jams, a shape that changes, a place where something breaks.
-2. **Draw the real object.** Tokens, chips, programs, queues, maps: whatever the post measures,
-   drawn as itself, with the real counts and proportions.
-3. **One difference carries the idea**, in the accent (riso) or the glow (lit). A second color only
-   for the second side of a comparison.
-4. **Pick the finish**, then compose with the rules above.
-
-Composition ideas by kind of relation (the forms are drawn as flat diagrams in
-`examples/layouts.py`; redraw the form with the post's own objects in a finish):
-
-- **A ratio or a count:** one lit cell in a grid of the real size; two containers at true scale,
-  the same load in each; units out of a hundred.
-- **Before and after:** the same object drawn twice on one baseline, once crowded and once clean.
-- **One of many is different:** one column, card or point in the accent among neutral ones.
-- **Where time goes:** lanes with gaps; a shadow or trail whose length is the time.
-- **A flow that jams:** a narrowing channel, a pile-up at one station.
-- **Structure and hardware:** layers lifted apart, a cutaway, one unit magnified out of a row.
-- **Agreement or divergence:** needles or lines together against needles or lines apart.
-- **A search or a trade-off:** a path over terrain; two weights on a balance.
+- **One idea, one shape** that carries it. Cut every element that doesn't (no filler dots, no
+  decorative strokes, no "texture").
+- **On the grid**: `pk.poster.GRID` (12 columns, 6 rows, margin 8, gutter 2; `x(col)`, `y(row)`,
+  `w(n)`, `h(n)`). Edges land on grid lines; only what bleeds off the frame ignores the margin.
+- **Asymmetric**: the subject starts on a column line off center; leave a large plain field on one
+  side on purpose (at least a third of the frame).
+- **Extreme scale contrast**: the biggest element at least five times the smallest that matters;
+  let something big run off the frame.
+- **Color by role**: ground, ink, tone, one accent used for one thing. No gradients, glow or
+  transparency for effect.
+- **Two line weights**: `pk.poster.FINE` (1.8 pt) and `BOLD` (5 pt). Sharp filled rectangles
+  (`box`, `outline`), no rounded boxes, no dashes, no hairlines.
+- **Figure and ground**: cut gaps in the ground color so the ground reads as a shape too.
+- **True proportions** from the results.
+- **No words** on the cover.
 
 ### Check before showing candidates
 
 - **Card check:** `pk.card_check(path)` (or `python -m plotkit.cover_raster check path`) must be
   `ok`: luminance range, figure contrast and figure area at 360 px wide (metric and thresholds in
   the plotkit README and `docs/cards.md`). A fail means the subject melts into the ground at card
-  size: raise the value contrast or make the subject bigger, don't just raise saturation.
-- **Fresh reader:** show only the 360 px card and the post's title to someone (or a fresh agent)
-  who hasn't seen the post, ask what the cover claims. If they can't say, simplify the picture.
+  size: make it bigger or raise the value contrast.
+- **Blind critique:** give a fresh agent only the 360 px card, the full image and the post's title;
+  ask (a) what the cover claims, (b) whether it looks designed by a person or generated, and why,
+  (c) the one change that would most improve it. Fix and repeat, at most three rounds.
 - **Swap test:** would this cover fit another post just as well? Then it draws the topic, not
   the idea.
-- **Review sheet:** `pk.card_sheet([(path, label), ...], out)` shows each candidate at full size
-  next to its exact 360 px card with the scores; `pk.contact_sheet(paths, out, title=...)` marks
-  candidates A, B, C with card thumbnails under the post's title.
+- **Review sheet:** `pk.card_sheet([(path, label), ...], out)` shows each candidate next to its
+  360 px card with the scores; `pk.contact_sheet(paths, out, title=...)` marks candidates A, B, C.
 - **Placeholder numbers say so**, and `image_alt` states the idea in one sentence.
 
-### Diagram layouts and surfaces
+### Optional: printed and lit finishes
+
+`plotkit.cover_raster` with `pk.Press` (risograph: `riso`, `riso-teal`, `riso-plum`) and `pk.Stage`
+(lit diorama: `lit`, `lit-dawn`) can render a composition as print or as a lit object
+(`examples/finishes.py`). Texture never fixes a weak composition: use a finish only on a cover
+that already works flat, and keep the rules above.
+
+### Older API: surfaces and layouts
 
 `pk.cover_canvas`, `pk.SURFACES`, `pk.cover_label`, `pk.cover_message`, `pk.cover_title`,
 `pk.iso_box` and `pk.shade` still work (older cover scripts call them). Use them for flat

@@ -13,7 +13,7 @@ import plotkit as pk
 from plotkit import cover_raster as cr
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "examples"))
-covers = importlib.import_module("covers")
+covers = importlib.import_module("finishes")
 
 
 def _small_riso(seed, ss=1):

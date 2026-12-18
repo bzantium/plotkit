@@ -69,7 +69,7 @@ from .cover import (
     save_cover,
     shade,
 )
-from . import cover_raster
+from . import cover_raster, poster
 from .cover_raster import CARD_THRESHOLDS, CardCheck, card_check, card_sheet
 from .finishes import (
     DEFAULT_FINISH,
@@ -108,7 +108,7 @@ __version__ = "0.5.0"
 
 __all__ = [
     "CARD_THRESHOLDS", "CardCheck", "DEFAULT_FINISH", "FINISHES", "Finish", "Press", "Stage",
-    "card_check", "card_sheet", "cover_raster", "get_finish", "light_terrain", "pick_finish",
+    "card_check", "card_sheet", "cover_raster", "poster", "get_finish", "light_terrain", "pick_finish",
     "Animated", "animate", "beat", "ease", "mix", "render_animation",
     "CONTEXTS", "DARK", "LIGHT", "SIZES", "MONO", "SANS", "SURFACES", "THEMES", "Rendered",
     "Surface", "Theme", "contact_sheet", "cover_canvas", "cover_glow", "cover_grid", "cover_label",

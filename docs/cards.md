@@ -48,7 +48,7 @@ drawn covers that did not read.
 | 12-19 outliers rotation (AI photo) | 80.3 | 49.0 | 6.1 | ok |
 | 12-22 int4 kernel (AI photo) | 64.0 | 32.4 | 6.8 | fail |
 
-The check is tuned for drawn covers (riso and lit finishes). Photographs with a soft, busy ground
+The check is tuned for drawn covers (flat posters and the riso and lit finishes). Photographs with a soft, busy ground
 (film strips, a loom, a lit facade) score lower on `figure_contrast` even when they read well,
 because their "ground" is not one color; don't use it to judge AI photos.
 
@@ -57,7 +57,19 @@ only the post's title, and records what they think the cover claims.
 
 ## The gallery covers
 
-`examples/covers.py`, rendered at full resolution:
+Poster covers (`examples/covers.py`, the four redrawn posts), at full resolution:
+
+| Cover | lum_range | figure_contrast | figure_area % |
+|---|---|---|---|
+| post-landslide | 43.1 | 45.0 | 8.5 |
+| post-moe | 60.1 | 95.4 | 16.6 |
+| post-programs | 63.5 | 122.5 | 40.0 |
+| post-judge | 47.0 | 124.3 | 13.2 |
+
+`tests/test_poster.py` checks every template example and redrawn post. The blind critique rounds
+on the poster covers are in `docs/cover-design.md`.
+
+Finish covers (`examples/finishes.py`, optional finishes):
 
 | Cover | lum_range | figure_contrast | figure_area % |
 |---|---|---|---|
@@ -72,10 +84,10 @@ only the post's title, and records what they think the cover claims.
 | programs-riso-teal | 43.4 | 51.4 | 24.7 |
 | judge-riso | 36.1 | 78.3 | 15.3 |
 
-`tests/test_finishes.py` renders every gallery cover at half resolution and fails if any of them
+`tests/test_finishes.py` renders every finish cover at half resolution and fails if any of them
 fails the check.
 
-## Fresh-reader answers (2026-12-18)
+## Fresh-reader answers on the finish covers (2026-12-18)
 
 Each gallery card was shown at 360 px with only its post's title to a fresh agent that had seen
 nothing else, asked what the cover claims. Short form of the answers:
