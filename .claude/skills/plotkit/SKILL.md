@@ -108,18 +108,17 @@ pk.contact_sheet(paths, "scratch/covers.png", title="The post's title")  # candi
 
 The area is 160 x 90 units (1 unit = 10 px); keep the key element 8 units from the edges.
 
-### No words
+This section is how to draw a cover. What a blog post's cover must be (no words, the post's one
+idea, three candidates, unlike the recent covers) is the blog's policy and lives in the blog-post
+skill's `references/site.md` "Cover image"; read it first and follow it.
 
-The title is always printed next to the cover: above it on the post, beside it on a home-page card,
-under it in a LinkedIn or Slack preview. Written on the cover too, it is said twice, and the words
-take the space the picture needed. The blog's owner goes further (2026-12-14): **a post cover
-carries no words at all**, no title, subtitle, blog name, message line, caption or labels. The
-picture alone has to state the idea.
+### Drawing without words
+
+The blog's covers carry no words (blog-post `site.md` "Cover image"), so the picture has to state
+the idea alone.
 
 - **Make the picture readable without words.** If a reader needs a caption to get it, the drawing
   is the problem: pick a more familiar object, make the one difference bigger, cut the clutter.
-- **Lettering only when it belongs to an object** and the object can't be recognized without it (a
-  word marked on a prop, the face of a dial), a word or two at most. None is better.
 - `pk.cover_message`, `pk.cover_label` and `pk.cover_title` stay in the library for other uses
   (slides, older covers); don't call them on a post cover. Layouts whose point is text
   (`hero_number`, `type_only`) only fit a post cover when the number or line is drawn as a physical
@@ -151,10 +150,10 @@ picture alone has to state the idea.
 - **Keep the accent and every label inside 8 units of the edges**, and the focal point inside the
   middle 80% of the width, where narrow cards may crop.
 
-**Pick the layout from the post's one idea**, not from the last post. Twenty-four layouts in
-`examples/covers.py`, all drawn without a title. Their subjects are deliberately spread (databases,
-web services, containers, data structures, statistics, version control) so they read as visual
-forms, not as topics; redraw the form with the post's own objects:
+**Pick the layout from the post's one idea.** Twenty-four layouts in `examples/covers.py`, all
+drawn without a title. Their subjects are deliberately spread (databases, web services, containers,
+data structures, statistics, version control) so they read as visual forms, not as topics; redraw
+the form with the post's own objects:
 
 | The idea is | Layout | Function |
 |---|---|---|
@@ -189,9 +188,9 @@ drawing in the same spirit: the real object, one accent, no title.
 
 ### Ideas by kind of relation
 
-Before drawing, write five or six one-line picture ideas for the post's relation, then draw the
-three that differ most. These are prompts for that list, not answers; the post's own objects (its
-chips, tokens, programs) always beat a generic shape.
+Prompts for the list of picture ideas the blog asks for before drawing candidates (blog-post
+`site.md` "Cover image"), not answers; the post's own objects (its chips, tokens, programs) always
+beat a generic shape.
 
 - **A ratio or a count** (12x, 438 programs, 300 of 8,192): the number huge with a small drawing
   of what it counts; units out of a hundred (`waffle`); the same thing cut into that many pieces;
@@ -234,17 +233,13 @@ any surface. Use the surface's own colors (`s.ink`, `s.ink2`, `s.line`, `s.accen
   if the picture needs the title to make sense, the picture is too vague.
 - **Picture test:** look at the drawing alone, no title. A reader should still get the idea, or at
   least the right question.
-- **No-words test:** no text on the cover except lettering that is part of a drawn object.
 - **Card test:** at thumbnail size, the one difference is still visible. Labels under about 8 pt
   disappear there; don't put information in them.
 - **Caption test:** `image_alt` describes the drawing in one sentence, and that sentence states the
   idea.
-- **Vary it.** Don't reuse the previous post's layout and surface; look at the blog's latest covers
-  first.
-- **Show three candidates** that differ in layout and surface, not three versions of one layout, on
-  one `contact_sheet(..., title=...)`: it marks them A, B, C, so the user can answer with a letter.
-  Say which one you recommend and why, in one line each. The ones not chosen stay in the repo next
-  to the chosen one; they often feed the next post's cover.
+- **Contact sheet.** `contact_sheet(paths, out, title=...)` puts the candidates side by side,
+  marks them A, B, C (so the user can answer with a letter) and adds card-size thumbnails with the
+  title under each.
 - **Placeholder numbers say so.** A drawn number that isn't a result is labeled "example".
 
 ## Animations
