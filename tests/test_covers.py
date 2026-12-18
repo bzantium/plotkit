@@ -1,4 +1,5 @@
-"""Covers: every surface reads, every gallery cover renders at 1600 x 900."""
+"""Surfaces and diagram layouts (matplotlib on pk.cover_canvas): every surface reads, every layout
+renders at 1600 x 900. The finished covers (riso, lit) are tested in test_finishes.py."""
 
 import importlib
 import pathlib
@@ -10,7 +11,7 @@ from PIL import Image
 import plotkit as pk
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "examples"))
-covers = importlib.import_module("covers")
+covers = importlib.import_module("layouts")
 
 
 @pytest.mark.parametrize("name", sorted(pk.SURFACES))
@@ -27,7 +28,7 @@ def test_surface_accents_show(name):
     assert pk.contrast(s.accent2, s.bg) >= 1.8, name
 
 
-@pytest.mark.parametrize("fn", covers.COVERS, ids=lambda f: f.__name__)
+@pytest.mark.parametrize("fn", covers.LAYOUTS, ids=lambda f: f.__name__)
 def test_cover_renders_1600x900(fn, tmp_path):
     path = pk.save_cover(fn(), tmp_path / "c.png")
     assert Image.open(path).size == (1600, 900)
@@ -39,7 +40,7 @@ def test_unknown_surface():
 
 
 def test_contact_sheet(tmp_path):
-    paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.COVERS[:3]]
+    paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.LAYOUTS[:3]]
     out = pk.contact_sheet(paths, tmp_path / "sheet.png")
     assert Image.open(out).size[0] > 1600
 
@@ -56,7 +57,7 @@ def test_save_cover_ignores_tight_bbox_rc(tmp_path):
 
 @pytest.mark.parametrize("cols", [1, 2, 3])
 def test_contact_sheet_thumbs_are_card_size(cols, tmp_path, monkeypatch):
-    paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.COVERS[:2]]
+    paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.LAYOUTS[:2]]
     widths = []
     real = __import__("matplotlib.figure", fromlist=["Figure"]).Figure.add_axes
 
@@ -70,7 +71,7 @@ def test_contact_sheet_thumbs_are_card_size(cols, tmp_path, monkeypatch):
 
 
 def test_contact_sheet_title_adds_a_caption_row(tmp_path):
-    paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.COVERS[:2]]
+    paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.LAYOUTS[:2]]
     plain = Image.open(pk.contact_sheet(paths, tmp_path / "a.png")).size
     titled = Image.open(pk.contact_sheet(paths, tmp_path / "b.png", title="A Post Title")).size
     assert titled[0] == plain[0] and titled[1] > plain[1]
@@ -88,6 +89,6 @@ def test_cover_message_box_and_size(tmp_path):
 
 
 def test_contact_sheet_takes_one_title_per_cover(tmp_path):
-    paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.COVERS[:2]]
+    paths = [pk.save_cover(f(), tmp_path / f"{f.__name__}.png") for f in covers.LAYOUTS[:2]]
     out = pk.contact_sheet(paths, tmp_path / "s.png", title=["First Post", "Second Post"])
     assert Image.open(out).size[0] > 1600

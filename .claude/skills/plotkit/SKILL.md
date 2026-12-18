@@ -1,6 +1,6 @@
 ---
 name: plotkit
-description: Make charts, diagrams and short looping animations for bzantium.github.io posts and their companion repos with plotkit (github.com/bzantium/plotkit), so every figure has the same look in light and dark mode. Use whenever a chart, graph, plot, timeline, heatmap, box diagram or post cover is needed for a blog post, a repo README or docs/figures, or when an existing figure needs to match the blog's style. Covers which template fits which data, which cover layout and surface fits a post's idea, how render_both writes name.png and name-dark.png, and the dataviz rules every figure follows.
+description: Make charts, diagrams and short looping animations for bzantium.github.io posts and their companion repos with plotkit (github.com/bzantium/plotkit), so every figure has the same look in light and dark mode. Use whenever a chart, graph, plot, timeline, heatmap, box diagram or post cover is needed for a blog post, a repo README or docs/figures, or when an existing figure needs to match the blog's style. Covers which template fits which data, how to draw a post cover in a finish (riso print by default, lit diorama for one-object ideas) and check it at card size, how render_both writes name.png and name-dark.png, and the dataviz rules every figure follows.
 ---
 
 # Figures with plotkit
@@ -12,9 +12,9 @@ https://github.com/bzantium/plotkit. The gallery in its README shows every templ
 ## Setup in a project
 
 ```bash
-uv add "plotkit @ git+https://github.com/bzantium/plotkit@v0.4.0"   # pin a tag
-# or, without a pyproject: pip install "git+https://github.com/bzantium/plotkit@v0.4.0"
-# covers need v0.3.0 or later; contact_sheet(..., title=) needs v0.4.0. alt=, sizes, context, svg,
+uv add "plotkit @ git+https://github.com/bzantium/plotkit@v0.5.0"   # pin a tag
+# or, without a pyproject: pip install "git+https://github.com/bzantium/plotkit@v0.5.0"
+# finishes (Press, Stage, cover_raster, card_check) need v0.5.0; contact_sheet(..., title=) v0.4.0. alt=, sizes, context, svg,
 # callouts and custom themes need v0.2.0 or later (on v0.1.0, render_both(..., alt=...) fails). See the README's "Migrating from 0.1.0".
 ```
 
@@ -95,34 +95,64 @@ One headline number with no comparison is not a chart: put it in the text or a t
 
 ## Covers
 
-A post cover is one 1600 x 900 PNG (no dark pair): the post header, the home-page card and the link
-preview. Draw it with `pk.cover_canvas` in the post's `cover.py`, starting from the closest layout
-in `examples/covers.py` (`gallery/covers/sheet.png` shows all of them).
+A post cover is one 1600 x 900 image (no dark pair): the post header, the home-page card and the
+link preview. This section is how to draw one. What a blog post's cover must be (no words, the
+post's one idea, how many candidates, unlike the recent covers) is the blog's policy and lives in
+the blog-post skill's `references/site.md` "Cover image"; read it first and follow it.
+
+Draw covers in a **finish** with `plotkit.cover_raster`, not with `pk.cover_canvas` (that is now for
+flat diagrams). Start from the closest function in `examples/covers.py`; `gallery/covers/sheet.jpg`
+shows them all at full and card size.
+
+### Pick the finish
+
+- **`riso`, the default.** Risograph print: three spot inks on cool gray paper, multiplied where
+  they overlap, solid or halftone, plates slightly off register, paper grain. Ink sets `riso`
+  (blue, fluorescent pink, yellow), `riso-teal` (teal, bright red, sunflower), `riso-plum`
+  (purple, orange, mint). `pk.pick_finish(recent)` gives the first set not used by the last two
+  covers. Fits maps, grids, ratios, any idea drawn as flat shapes.
+- **`lit`, for an idea that is one object** (a tray, a block, a stack, a relief): dark sky, the
+  object built in 3D in cool tones under one low key light, the one thing glowing warm. `lit-dawn`
+  is the alternative palette. Costs more drawing; use it when an object carries the idea.
+
+### Draw it
 
 ```python
-fig, ax, s = pk.cover_canvas("paper", glow=None)      # s: the surface's colors
-...                                                    # the drawing, in s.ink / s.accent / s.accent2 / s.line
-pk.save_cover(fig, "img/posts/20261201/cover.png")
-pk.contact_sheet(paths, "scratch/covers.png", title="The post's title")  # candidates, then card-size thumbnails with the title
+import plotkit as pk
+
+pr = pk.Press(pk.pick_finish(["riso"]), seed=3)    # or "riso"; the seed fixes grain and misregistration
+c = pr.c                                           # masks in 160 x 90 units, y up: c.rect, c.rects, c.poly(s), c.line, c.arc, c.ellipse, c.field
+pr.add("key", outline)                             # structure: outlines, grids, halftone ground (pr.screen(tone, "key") * mask)
+pr.add("fill", band)                               # one quiet area
+pr.add("accent", the_one_thing)                    # nothing else gets the accent
+pr.knockout("fill", the_one_thing)                 # keep the accent clean over other inks
+pr.save("img/posts/20270101/cover.png")
+
+st = pk.Stage("lit", seed=4)
+P = st.iso()                                       # or your own P(x, y, z) -> (u, v); front-on views compare lengths best
+st.box(P, x, y, z, w, d, h, emission=0)            # lit faces, rim, contact shadow; emission=1 to glow
+st.relief(height, tex, emission, x=..., base=...)  # a height field as a lit block (pk.light_terrain for shading)
+st.save("cover.png")                               # bloom, grain, vignette
 ```
 
-The area is 160 x 90 units (1 unit = 10 px); keep the key element 8 units from the edges.
+Draft with `ss=1` (4x faster), save the final with the default `ss=2`. Each mask is a numpy array,
+so combine them with `np.maximum`, `-`, `*` and clip.
 
-This section is how to draw a cover. What a blog post's cover must be (no words, the post's one
-idea, three candidates, unlike the recent covers) is the blog's policy and lives in the blog-post
-skill's `references/site.md` "Cover image"; read it first and follow it.
+### Shapes and composition (both finishes)
 
-### Drawing without words
-
-The blog's covers carry no words (blog-post `site.md` "Cover image"), so the picture has to state
-the idea alone.
-
-- **Make the picture readable without words.** If a reader needs a caption to get it, the drawing
-  is the problem: pick a more familiar object, make the one difference bigger, cut the clutter.
-- `pk.cover_message`, `pk.cover_label` and `pk.cover_title` stay in the library for other uses
-  (slides, older covers); don't call them on a post cover. Layouts whose point is text
-  (`hero_number`, `type_only`) only fit a post cover when the number or line is drawn as a physical
-  thing (a printed tag, a display), not as a caption.
+- **One focal contrast.** The whole picture builds one comparison or one odd element; cut every
+  element that doesn't serve it. A reader should be able to say what differs in one breath.
+- **Compare on one baseline, at true scale, same framing.** Two things being compared sit side by
+  side (or one above the other) with the same start, the same height, the same view. No isometric
+  skew when lengths are the point.
+- **Bold shapes.** Filled areas over lines; no line under 0.4 units, no detail under about 2 units
+  (that is under 5 px on a 360 px card). Halftone cells 0.9 units or more.
+- **Value contrast between subject and ground.** In riso the accent sits on paper or a light
+  screen, never on a dark halftone; in lit the subject glows and the room stays dark.
+- **The drawing owns the frame**: no empty half waiting for a title. Big things may leave the frame
+  on purpose (a tray that runs off the edge reads as "more than fits"). Keep the focal point inside
+  the middle 80% of the width and everything that matters 8 units from the edges.
+- **Real proportions** from the results when they fit (300 of 8,192 tokens drawn as 300 of 8,192).
 
 ### Find the picture
 
@@ -130,117 +160,46 @@ the idea alone.
    438" is a relation, and so are "300 of 8,192 tokens do work" and "one shard holds the whole
    queue". Most findings are one of: a ratio, a before and after, one element out of many, a flow
    that jams, a shape that changes, a place where something breaks.
-2. **Draw the real object.** Tokens, chips, programs, queues, layers: whatever the post measures,
-   drawn as itself. Use the real counts and proportions from the results when they fit in the frame
-   (the Gemma cover lights 1 of 27 columns, the measured 300 / 8,192 share). Real proportions make
-   the cover specific and honest; schematic ones carry no numbers.
-3. **One difference carries the idea.** Everything neutral (`s.line`, `s.ink2`) except the one
-   element that breaks the pattern, in `s.accent`: the lit column, the tower, the single block.
-   A second accent only for a second side of a comparison.
-4. **Pick the layout and the surface** from the table below, then compose.
+2. **Draw the real object.** Tokens, chips, programs, queues, maps: whatever the post measures,
+   drawn as itself, with the real counts and proportions.
+3. **One difference carries the idea**, in the accent (riso) or the glow (lit). A second color only
+   for the second side of a comparison.
+4. **Pick the finish**, then compose with the rules above.
 
-### Compose without a title block
+Composition ideas by kind of relation (the forms are drawn as flat diagrams in
+`examples/layouts.py`; redraw the form with the post's own objects in a finish):
 
-- **The drawing owns the frame.** No empty half waiting for a title. Scale the subject up until it
-  fills the frame with balanced margins, or crosses the edge on purpose.
-- **Place the focal point** (the accent element) on a third, or dead center when symmetry is the
-  idea (a split, a ring). Quiet space goes on one side, not around everything.
-- **Let big things leave the frame.** A tower, a ring, a word cut by the edge reads as "more than
-  fits"; that is the point of `macro`, `type_only` and the `panel` example.
-- **Keep the accent and every label inside 8 units of the edges**, and the focal point inside the
-  middle 80% of the width, where narrow cards may crop.
-
-**Pick the layout from the post's one idea.** Twenty-four layouts in `examples/covers.py`, all
-drawn without a title. Their subjects are deliberately spread (databases, web services, containers,
-data structures, statistics, version control) so they read as visual forms, not as topics; redraw
-the form with the post's own objects:
-
-| The idea is | Layout | Function |
-|---|---|---|
-| One mechanism that fits in a few cards | the cards across the frame, one different | `panel` |
-| One number the reader will repeat (a ratio, a count) | the number fills the cover, a small drawing of what it counts | `hero_number` |
-| Two ways of doing the same thing | two halves on two surfaces | `split` |
-| A change in behavior across a whole system | full-bleed pattern, one region different | `field` |
-| Taking one part (hardware, data structure) apart | technical drawing with dimensions | `blueprint` |
-| Things with a physical arrangement (layers, memory, chips) | isometric objects | `isometric` |
-| One measurement that should feel big | one element huge, cropped by the frame | `macro` |
-| A failure, an error, a flag | a line from the material in oversized type, off the frame | `type_only` |
-| A bottleneck, a queue, a choke point | a channel that narrows, a crowd before it, a trickle after | `flow` |
-| Time lost between pieces of work (launches, stalls, idle) | lanes of the same work, one solid, the others chopped by gaps | `timeline` |
-| A share the reader should count | 100 units, the share filled | `waffle` |
-| Routing, dependencies, a call graph | nodes and edges, one path lit | `graph` |
-| A detail that only shows up close | a long strip, one stretch magnified | `zoom` |
-| Runs that agree, settings that don't matter (or one change that splits them) | many paths ending in one point (or leaving it) | `converge` |
-| Before and after, or two sizes | two bars at true scale on one ruler | `ruler` |
-| The one that didn't fit (a slow request, a hot chip, a bad run) | a cloud of points and one far away | `outlier` |
-| A search over a space, an optimizer, a route around obstacles | topographic lines with one path across | `contour` |
-| Tiers that get slower or bigger farther out (memory, network, audience) | rings at growing distance, one body lit | `orbit` |
-| What fills a whole (a bundle, a disk, a budget) | areas adding up to the frame, one much bigger | `treemap` |
-| A repeating pattern and the one time it broke | stacked traces like a mountain range, one spiking | `ridgeline` |
-| Forks, retries, parallel work merging back | git-style branches, one that never merges | `branches` |
-| Something that happens on some days (deploys, incidents) | a grid of days, the streak or the gap | `calendar` |
-| A long trend told without axes | one vertical stripe per release, colored by a measurement | `stripes` |
-| Density, heat or load over an area | halftone dots whose size is the quantity | `halftone` |
-
-The layouts are starting points, not templates to fill. Two can combine (a `zoom` into a
-`timeline`, a `ruler` on the `blueprint` surface), and an idea that fits none of them gets its own
-drawing in the same spirit: the real object, one accent, no title.
-
-### Ideas by kind of relation
-
-Prompts for the list of picture ideas the blog asks for before drawing candidates (blog-post
-`site.md` "Cover image"), not answers; the post's own objects (its chips, tokens, programs) always
-beat a generic shape.
-
-- **A ratio or a count** (12x, 438 programs, 300 of 8,192): the number huge with a small drawing
-  of what it counts; units out of a hundred (`waffle`); the same thing cut into that many pieces;
-  one lit cell in a grid of the real size; two bars on one ruler.
-- **Before and after:** two strips at true scale (`ruler`); the same object drawn twice, once
-  crowded and once clean; one shape shrinking along a row; a `split` with the two states.
-- **One of many is different:** one card's queue towering (`panel`); one point far from the cloud
-  (`outlier`); one region of a pattern behaving differently (`field`); one lit path (`graph`).
-- **Where time goes:** lanes with gaps (`timeline`); a stacked strip of the step with one segment
-  in accent; a clock face or ring with the share (`macro`).
-- **A flow that jams:** a narrowing channel (`flow`); a conveyor of tiles piling up at one station;
-  a fan-in of edges into one node.
-- **Structure and hardware:** a cutaway with dimensions (`blueprint`); layers lifted apart
-  (`isometric`); one unit magnified out of a long row (`zoom`).
-- **Agreement or divergence:** many lines meeting (`converge`); the same curves overlapping
-  exactly, with one apart.
-- **A failure:** the literal error line in oversized type (`type_only`); a bar crossing a limit
-  line; a stack that topples off the frame.
-- **A search or a trade-off:** a path over terrain (`contour`); a frontier of points with the chosen
-  one lit; two weights on a balance.
-- **Distance, scale, hierarchy:** rings that spread out (`orbit`); nested boxes; a stack of layers
-  (`isometric`); areas that add up (`treemap`).
-- **Change over time:** a stripe per release (`stripes`); a day grid (`calendar`); traces stacked by
-  day (`ridgeline`); branches and merges (`branches`).
-- **Texture and mass:** halftone dots (`halftone`); a field of strokes (`field`); one huge element
-  cropped by the frame (`macro`).
-
-**Surfaces** (`pk.SURFACES`, each tested for text contrast): `night` (dark indigo with a glow),
-`ink` (near black), `paper` (warm off-white), `mint` (pale teal), `blueprint` (engineering blue
-with a grid), `indigo` (saturated brand indigo), `signal` (saturated orange). Any layout works on
-any surface. Use the surface's own colors (`s.ink`, `s.ink2`, `s.line`, `s.accent`, `s.accent2`);
-`pk.shade(color, amount)` gives lighter or darker faces for 3D shapes.
+- **A ratio or a count:** one lit cell in a grid of the real size; two containers at true scale,
+  the same load in each; units out of a hundred.
+- **Before and after:** the same object drawn twice on one baseline, once crowded and once clean.
+- **One of many is different:** one column, card or point in the accent among neutral ones.
+- **Where time goes:** lanes with gaps; a shadow or trail whose length is the time.
+- **A flow that jams:** a narrowing channel, a pile-up at one station.
+- **Structure and hardware:** layers lifted apart, a cutaway, one unit magnified out of a row.
+- **Agreement or divergence:** needles or lines together against needles or lines apart.
+- **A search or a trade-off:** a path over terrain; two weights on a balance.
 
 ### Check before showing candidates
 
-- **Swap test:** would this cover fit another post on the blog just as well? Then it draws the
-  topic, not the idea. Go back to step 1.
-- **Title test:** look at the thumbnails with `title=`. Together, the title and the cover should
-  say more than either alone. If the cover only illustrates a word in the title, it adds nothing;
-  if the picture needs the title to make sense, the picture is too vague.
-- **Picture test:** look at the drawing alone, no title. A reader should still get the idea, or at
-  least the right question.
-- **Card test:** at thumbnail size, the one difference is still visible. Labels under about 8 pt
-  disappear there; don't put information in them.
-- **Caption test:** `image_alt` describes the drawing in one sentence, and that sentence states the
-  idea.
-- **Contact sheet.** `contact_sheet(paths, out, title=...)` puts the candidates side by side,
-  marks them A, B, C (so the user can answer with a letter) and adds card-size thumbnails with the
-  title under each.
-- **Placeholder numbers say so.** A drawn number that isn't a result is labeled "example".
+- **Card check:** `pk.card_check(path)` (or `python -m plotkit.cover_raster check path`) must be
+  `ok`: luminance range, figure contrast and figure area at 360 px wide (metric and thresholds in
+  the plotkit README and `docs/cards.md`). A fail means the subject melts into the ground at card
+  size: raise the value contrast or make the subject bigger, don't just raise saturation.
+- **Fresh reader:** show only the 360 px card and the post's title to someone (or a fresh agent)
+  who hasn't seen the post, ask what the cover claims. If they can't say, simplify the picture.
+- **Swap test:** would this cover fit another post just as well? Then it draws the topic, not
+  the idea.
+- **Review sheet:** `pk.card_sheet([(path, label), ...], out)` shows each candidate at full size
+  next to its exact 360 px card with the scores; `pk.contact_sheet(paths, out, title=...)` marks
+  candidates A, B, C with card thumbnails under the post's title.
+- **Placeholder numbers say so**, and `image_alt` states the idea in one sentence.
+
+### Diagram layouts and surfaces
+
+`pk.cover_canvas`, `pk.SURFACES`, `pk.cover_label`, `pk.cover_message`, `pk.cover_title`,
+`pk.iso_box` and `pk.shade` still work (older cover scripts call them). Use them for flat
+16:9 illustrations inside a post and for slides, starting from `examples/layouts.py`
+(`gallery/layouts/sheet.png`), not for new post covers.
 
 ## Animations
 

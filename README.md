@@ -9,10 +9,10 @@ markers and bars with a rounded data end.
 ## Install
 
 ```bash
-pip install "git+https://github.com/bzantium/plotkit@v0.4.0"   # pin a tag
+pip install "git+https://github.com/bzantium/plotkit@v0.5.0"   # pin a tag
 ```
 
-Python 3.11+, matplotlib and numpy. The Geist fonts ship inside the package; nothing to install.
+Python 3.11+, matplotlib, numpy and Pillow (already a matplotlib dependency). The Geist fonts ship inside the package; nothing to install.
 `pip install "plotkit[callouts] @ git+https://github.com/bzantium/plotkit"` adds adjustText for
 `pk.callouts`.
 
@@ -151,6 +151,17 @@ header/footer layout and the `<picture>` output. Sequential colormaps are regist
 
 Pixel arguments are 1x pixels at the figure's 100 dpi; PNGs are written at 200 dpi.
 
+## Changes in 0.5.0
+
+- **Covers have finishes.** `pk.Press` (riso, the default) and `pk.Stage` (lit) on top of the new
+  `plotkit.cover_raster` compositor, with `pk.FINISHES`, `pk.pick_finish`, `pk.card_check` and
+  `pk.card_sheet`. Pillow is now a declared dependency (matplotlib already required it).
+- **Nothing was removed.** `cover_canvas`, `SURFACES`, `Surface`, `get_surface`, `cover_*`,
+  `iso_box`, `shade`, `save_cover` and `contact_sheet` behave as before; `save_cover` also takes a
+  `Press`, `Stage` or `Canvas`.
+- **`examples/covers.py` is now `examples/layouts.py`** (gallery in `gallery/layouts/`);
+  `examples/covers.py` holds the finish covers.
+
 ## Migrating from 0.1.0
 
 - **`render_both` needs `alt=`**, one sentence saying what the figure shows; without it the call
@@ -229,23 +240,105 @@ and renders both themes; `python examples/render_all.py --readme` rebuilds every
 
 ## Covers
 
-Post covers (1600 x 900, one image, no dark pair) drawn with `pk.cover_canvas`, `pk.cover_label`
-and `pk.save_cover`, on seven surfaces in `pk.SURFACES` (`night`, `ink`, `paper`, `mint`,
-`blueprint`, `indigo`, `signal`; each tested for text contrast). [examples/covers.py](examples/covers.py)
-has twenty-four layouts, each a made-up post on a different subject: `panel`, `hero_number`,
-`split`, `field`, `blueprint`, `isometric`, `macro`, `type_only`, `flow`, `timeline`, `waffle`,
-`graph`, `zoom`, `converge`, `ruler`, `outlier`, `contour`, `orbit`, `treemap`, `ridgeline`,
-`branches`, `calendar`, `stripes` and `halftone`. A cover carries no title: the title is printed next to it on the post, on cards and in
-link previews, so the cover draws the idea and carries one short message instead
-(`pk.cover_message`, such as "one page, 101 round trips"). `pk.contact_sheet(paths, out, title=...)` puts
-candidates side by side, marked A, B, C, with a row of card-size thumbnails, each with the post's
-title under it the way a card shows it, which is how they are compared.
+A post cover is one 1600 x 900 image (no dark pair): the post header, the home-page card and the
+link preview. Since 0.5.0 covers are drawn in a **finish** with `plotkit.cover_raster`, a small
+numpy + Pillow compositor that works at 2x (3200 x 1800) and gives what matplotlib patches can't:
+inks that multiply where they overlap, light that blooms, halftone dots, plates off register, paper
+and film grain. Everything random comes from a seed, so a cover script always draws the same pixels.
 
-```bash
-python examples/covers.py      # gallery/covers/<layout>.png and gallery/covers/sheet.png
+![Ten covers in the two finishes, each at full size next to its 360 px card with its card-check scores](gallery/covers/sheet.jpg)
+
+### Finishes
+
+| Finish | Look | Palette (`pk.FINISHES`) |
+|---|---|---|
+| `riso` (default) | Risograph print: three spot inks multiplied on cool gray paper `#e8ebec`, solid or halftone, each plate 0.25 to 0.35 units off register, paper fibre, blotchy ink, 4% skipped specks | key Blue `#0078bf`, accent Fluorescent Pink `#ff48b0`, fill Yellow `#ffe800` |
+| `riso-teal` | the same print, warmer | key Teal `#00838a`, accent Bright Red `#f15060`, fill Sunflower `#ffb511` |
+| `riso-plum` | the same print, cooler and softer | key Purple `#765ba7`, accent Orange `#ff6c2f`, fill Mint `#82d8d5` |
+| `lit` | Lit diorama, for ideas that are one object: dark graded sky, the object in cool low-chroma tones, one low key light from the back left, cast and contact shadows, depth fog, emissive accents with a tight warm and a wide cool bloom, 1.8% grain, vignette | sky `#05070f` to `#16203d`, body `#2b3a5e`, glow `#ff7a2f`, second glow `#5fd4ff` |
+| `lit-dawn` | the same, deep teal sky | sky `#071113` to `#123a40`, glow `#ffc23d`, second glow `#ff6b8b` |
+
+Ink roles in riso: **key** carries structure (outlines, grids, the halftone tone of a ground) and is
+the darkest ink; **accent** marks the one thing that matters and nothing else; **fill** is a large
+quiet area (a band, a field, a shadow). Extra colors only come from overprints, never a fourth ink.
+Where two inks must not mix (a solid accent over a halftone), knock the lower plate out.
+`pk.pick_finish(recent)` returns the first ink set not used by the last two covers, so neighbors on
+the home page differ (`kind="lit"` for the lit sets).
+
+**Shapes and composition (both finishes):** bold filled shapes, no line under 0.4 units (0.9 px
+on a 360 px card); one focal object or contrast; objects compared side by side on one baseline at
+true scale; big things may leave the frame; 8 units of margin for anything that matters.
+
+```python
+import plotkit as pk
+
+pr = pk.Press("riso", seed=3)                       # paper, three plates, misregistration from the seed
+c = pr.c                                            # pk.cover_raster.Canvas: masks in 160 x 90 units, y up
+pr.add("key", c.rect(10, 24, 30, 42, r=2.4) - c.rect(12.2, 26.2, 25.6, 37.6, r=1.2))
+pr.add("fill", pr.screen(0.4, "fill") * c.rect(12, 26, 26, 38))   # halftone at the ink's angle
+pr.add("accent", c.rect(14, 28, 18, 34, r=1))
+pr.knockout("fill", c.rect(14, 28, 18, 34))
+pr.save("img/posts/20270101/cover.png")             # or pk.save_cover(pr, path); .jpg is ~10x smaller
+
+st = pk.Stage("lit", seed=4)                        # graded sky, key light, emission buffer
+P = st.iso()                                        # or any projection P(x, y, z) -> (u, v)
+st.box(P, 0, 0, 0, 40, 12, 5)                       # three lit faces, rim highlight, contact shadow
+st.box(P, 2, 2, 5, 15, 8, 3, color=st.finish.accent, emission=1.0)   # glows in develop()
+st.save("cover.jpg")                                # develop: bloom, grain, vignette
 ```
 
-![Twenty-four cover layouts on seven surfaces, each with one message and no title, with card thumbnails under made-up post titles](gallery/covers/sheet.png)
+`Stage.relief(height, tex, ...)` draws a height field as a lit block (a per-column ray cast with a
+soil skirt); `pk.light_terrain` shades one with Lambert light, ambient occlusion and cast shadows;
+`cover_raster.terrain` makes domain-warped mountains whose smallest ridges stay readable at card
+size. [examples/covers.py](examples/covers.py) redraws four past blog covers this way (landslide
+in three ink sets and lit, Gemma 4 MoE in three ink sets and lit, JAX vs TorchTPU, the decision
+judge):
+
+```bash
+python examples/covers.py      # gallery/covers/<name>.jpg and gallery/covers/sheet.jpg
+```
+
+### The card check
+
+`pk.card_check(cover)` shrinks a cover to 360 px wide, blurs it 1.5 px and measures, in CIELAB:
+`lum_range` (L* 98th minus 2nd percentile, at least 35), `figure_contrast` (95th percentile Delta E
+from the median color, at least 40) and `figure_area` (% of the card more than Delta E 30 from the
+ground, at least 4). The thresholds come from the scores of the covers that did and didn't read at
+card size in the 2026-12-18 study; [docs/cards.md](docs/cards.md) has the table. `pk.card_sheet(items,
+out)` lays covers out at full size next to their exact 360 px card with the scores, and
+`python -m plotkit.cover_raster check cover.png` runs the check from the shell (exit 1 on a fail).
+The tests run it on every gallery cover.
+
+### Compositor API (`plotkit.cover_raster`)
+
+| Function | Purpose |
+|---|---|
+| `Canvas(bg, ss=2, seed=0)` | Float RGB image in cover units; `ss=1` composes at 1600 x 900 (drafts, tests) |
+| `.rect`, `.rects`, `.poly`, `.polys`, `.ellipse`, `.line`, `.arc`, `.field` | Anti-aliased masks (`blur=` in units); `.field` stretches a 2D array over a box |
+| `.paint(mask, color, alpha, mode)` | `normal`, `multiply` (ink), `screen` (light), `add` |
+| `.bloom`, `.grain`, `.vignette`, `.offset`, `.noise(tag)`, `.rng(tag)` | Light spill, grain, darkened corners, mask shift, seeded noise per layer |
+| `.image()`, `.save(path, quality=)` | 1600 x 900 PIL image; PNG or JPEG / WebP by suffix |
+| `halftone(c, tone, angle, cell)` | Area-true AM dots, merging to solid above 78% |
+| `gaussian`, `resample`, `shift`, `sample`, `smoothstep`, `mix`, `rgb` | numpy helpers (FFT blur, bicubic resize, edge-clamped shift, bilinear lookup) |
+| `terrain`, `hillshade`, `cast_shadow` | Height fields for relief covers |
+| `card_check`, `CardCheck`, `CARD_THRESHOLDS`, `card_sheet` | The card-size check and the review sheet (also at `pk.`) |
+
+### Surfaces and diagram layouts
+
+`pk.cover_canvas`, `pk.SURFACES` (`night`, `ink`, `paper`, `mint`, `blueprint`, `indigo`,
+`signal`), `pk.cover_label`, `pk.cover_message`, `pk.iso_box`, `pk.save_cover` and
+`pk.contact_sheet` are unchanged, so older cover scripts still run. They now serve flat matplotlib
+diagrams: [examples/layouts.py](examples/layouts.py) (formerly `examples/covers.py`) has twenty-four
+diagram layouts, each a made-up post (`panel`, `hero_number`, `split`, `field`, `blueprint`,
+`isometric`, `macro`, `type_only`, `flow`, `timeline`, `waffle`, `graph`, `zoom`, `converge`,
+`ruler`, `outlier`, `contour`, `orbit`, `treemap`, `ridgeline`, `branches`, `calendar`, `stripes`,
+`halftone`). Use them for in-post illustrations and slides, and as composition ideas for a cover.
+
+```bash
+python examples/layouts.py     # gallery/layouts/<layout>.png and gallery/layouts/sheet.png
+```
+
+![Twenty-four diagram layouts on seven surfaces, with card thumbnails under made-up post titles](gallery/layouts/sheet.png)
 
 ## Animations
 
@@ -348,7 +441,8 @@ your user skills with `ln -sfn ~/project/plotkit/.claude/skills/plotkit ~/.claud
 uv sync --group dev                       # .venv with plotkit, pytest, pytest-mpl, pinned matplotlib
 uv run pytest                             # render tests, theme scoping, and image comparison
 uv run python examples/render_all.py --readme
-uv run python examples/covers.py           # cover gallery and contact sheet
+uv run python examples/covers.py           # cover gallery (finishes) and review sheet
+uv run python examples/layouts.py          # diagram layouts and their sheet
 bash scripts/validate_palettes.sh         # needs Node 18+
 ```
 

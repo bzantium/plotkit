@@ -202,7 +202,11 @@ def shade(color: str, amount: float) -> str:
 
 
 def save_cover(fig, path) -> str:
-    """Write the cover as a 1600 x 900 PNG (never cropped) and return the path."""
+    """Write the cover as a 1600 x 900 image (never cropped) and return the path. ``fig`` is a
+    matplotlib figure from ``cover_canvas``, or a finished ``Press``, ``Stage`` or
+    ``cover_raster.Canvas`` (then ``.jpg`` paths are written as JPEG)."""
+    if hasattr(fig, "save") and not hasattr(fig, "savefig"):
+        return fig.save(path)
     path = pathlib.Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Fixed bbox and opaque background, whatever savefig.bbox / savefig.transparent say.

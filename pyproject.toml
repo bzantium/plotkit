@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plotkit"
-version = "0.4.0"
+version = "0.5.0"
 description = "Matplotlib figure templates for bzantium's technical blog: one look, light and dark"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE", "src/plotkit/fonts/OFL.txt"]
 authors = [{ name = "bzantium" }]
-dependencies = ["matplotlib>=3.8", "numpy"]
+dependencies = ["matplotlib>=3.8", "numpy", "pillow>=9.1"]  # pillow: also a matplotlib dependency
 
 [project.optional-dependencies]
 callouts = ["adjustText>=1.0"]  # pk.callouts: non-overlapping labels for scattered marks
