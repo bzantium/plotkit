@@ -29,8 +29,7 @@ import plotkit as pk
 
 def speedup(size="blog"):                         # a figure function: build and return the figure
     t = pk.current()                              # colors of the active theme (t.blue, t.orange, t.aqua, t.gray)
-    fig, ax = pk.figure(size, title="What the post claims, as a sentence",
-                        subtitle="What is plotted, units, hardware", note="Source: results/x.tsv")
+    fig, ax = pk.figure(size, title="")           # no title, subtitle or Source line on blog figures
     pk.style_axes(ax, "TFLOP/s")
     pk.category_axis(ax, sizes, "tokens per step")
     pk.line(ax, range(len(sizes)), ys, t.blue, "JAX jit", f"{ys[-1]:.0f}")
@@ -42,6 +41,14 @@ r = pk.render_both(speedup, "speedup", "docs/figures",   # speedup.png (light) +
                    alt="One sentence saying what the chart shows, with the key numbers.")
 print(r.picture("docs/figures/"))                 # paste this where the figure goes
 ```
+
+Blog and repo figures carry **no title, subtitle or Source line**: the owner found them
+AI-looking. The point goes in the sentence before the figure and in `alt`; every encoding a
+reader needs (marker shape, hatching, a reference line, numbers in cells) goes in the legend or
+a direct label. `figure()` and `canvas()` still need `title`, so pass `""`. That leaves an
+empty band at the top: crop it after rendering, as in the companion repos' `_trim_top`
+(gemini-harness-bench `analysis/plots.py`), which trims the background-colored rows above and
+below the drawing.
 
 `render_both` keeps `alt`, `themes`, `context` and `svg` for itself and passes every other keyword
 (such as `size=`) to the figure function, so do not name figure-function parameters after those four.
@@ -251,7 +258,7 @@ comparison of end states, a static figure is better; don't animate for decoratio
 
 ```python
 def program_race():
-    fig, ax = pk.canvas("wide", title="...", subtitle="... (schematic)")
+    fig, ax = pk.canvas("wide", title="")   # no title; label a schematic "Example" inside the drawing
     ...                                  # draw everything once, keep handles to what moves
     def update(i):                       # frame i of `frames`: move, grow, recolor, show
         bar.set_width(i * unit)
